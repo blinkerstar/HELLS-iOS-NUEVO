@@ -56,7 +56,7 @@ struct SettingsView: View {
                         AppLogo()
 
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("3106").font(.headline)
+                            Text("WANNA CRY").font(.headline)
                             Text(language.text("common.version", appVersion))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
@@ -247,7 +247,7 @@ struct SettingsView: View {
                             HStack(spacing: 12) {
                                 Label("GitHub", systemImage: "link")
                                 Spacer()
-                                Text("QuinnTang74/3106")
+                                Text("WANNA CRY")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }

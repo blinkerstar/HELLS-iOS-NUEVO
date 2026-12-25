@@ -14,11 +14,11 @@
 "common.back" = "뒤로";
 "common.finish" = "마침";
 "update.title" = "업데이트 사용 가능";
-"update.message" = "GitHub에서 3106 %@ 버전을 사용할 수 있습니다.";
+"update.message" = "GitHub에서 WANNA CRY %@ 버전을 사용할 수 있습니다.";
 "update.agree" = "업데이트";
 "update.dismiss" = "다시 표시하지 않음";
 "patch.error.wrong_password" = "비밀번호가 올바르지 않습니다.";
-"attribution.title" = "3106 정보";
+"attribution.title" = "WANNA CRY 정보";
 "attribution.subtitle" = "프로젝트 정보";
 "attribution.link_section" = "프로젝트 링크";
 "attribution.url" = "URL";
@@ -126,7 +126,7 @@
 "patch.target_bundle" = "대상 번들";
 "patch.workspace_bundle_footer" = "3106이 편집 가능한 패치 작업 공간에 이 번들 폴더를 만듭니다. 컨테이너 UUID는 저장되지 않습니다.";
 "patch.captured_content" = "캡처된 콘텐츠";
-"patch.workspace_edit_footer" = "생성 후 파일 앱의 3106 작업 공간에서 전체 번들 트리를 관리할 수 있습니다.";
+"patch.workspace_edit_footer" = "생성 후 파일 앱의 WANNA CRY 작업 공간에서 전체 번들 트리를 관리할 수 있습니다.";
 "patch.workspace" = "작업 공간";
 "patch.open_workspace" = "패치 파일 열기";
 "patch.workspace_detail_footer" = "이 번들 트리를 직접 편집하세요. 적용 및 내보내기는 자동으로 암호화된 .3106 패키지에 동기화합니다.";
@@ -219,7 +219,7 @@
 "accessibility.requesting_access" = "익스플로잇 접근 요청 중";
 "accessibility.open_editor_hint" = "MobileGestalt 기능 편집기를 엽니다";
 "accessibility.run_exploit_hint" = "Gestalt 편집기에 필요한 쓰기 접근을 요청합니다";
-"accessibility.open_github" = "GitHub에서 3106 열기";
+"accessibility.open_github" = "GitHub에서 WANNA CRY 열기";
 "accessibility.open_profile" = "%@ 프로필 열기";
 "accessibility.log_entry" = "로그 항목 %lld: %@";
 "status.not_attempted" = "시도 안 됨";
@@ -326,7 +326,7 @@
 "diagnostics.share" = "공유";
 "temp.purged" = "만료된 임시 파일 정리됨";
 "browser.title" = "앱 데이터 브라우저";
-"browser.workspace" = "3106 작업 공간";
+"browser.workspace" = "WANNA CRY 작업 공간";
 "browser.workspace_subtitle" = "내 iPhone의 패치 및 파일";
 "browser.loading" = "불러오는 중…";
 "browser.empty" = "앱 번들을 확인할 수 없습니다. 다시 스캔하려면 재시도를 탭하세요.";
@@ -603,7 +603,7 @@
 "wallpaper.recovery_summary" = "설치된 디스크립터 %lld개";
 "wallpaper.restore" = "복원";
 "wallpaper.restored" = "복원됨";
-"wallpaper.recovery_footer" = "복원은 해당 3106 설치에서 만든 디스크립터 폴더만 제거합니다. 기존 배경화면은 제거 목록에 포함되지 않습니다.";
+"wallpaper.recovery_footer" = "복원은 해당 WANNA CRY 설치에서 만든 디스크립터 폴더만 제거합니다. 기존 배경화면은 제거 목록에 포함되지 않습니다.";
 "wallpaper.safety" = "안전성";
 "wallpaper.additive_only" = "Collections를 대체하지 않고 새 디스크립터를 추가합니다";
 "wallpaper.uuid_dynamic" = "com.apple.PosterBoard를 동적으로 확인합니다";
@@ -626,7 +626,7 @@
 "wallpaper.restore_title" = "이 설치를 복원할까요?";
 "wallpaper.restore_message" = "이전에 3106이 추가한 디스크립터 폴더 %lld개를 제거합니다. 설치 전에 존재하던 배경화면은 보존됩니다.";
 "wallpaper.delete_title" = "가져온 패키지를 제거할까요?";
-"wallpaper.delete_message" = "“%@”이(가) 3106 스테이징에서 제거됩니다. 설치된 배경화면은 영향을 받지 않습니다.";
+"wallpaper.delete_message" = "“%@”이(가) WANNA CRY 스테이징에서 제거됩니다. 설치된 배경화면은 영향을 받지 않습니다.";
 "wallpaper.importing" = ".tendies 패키지 검증 중…";
 "wallpaper.installing" = "디스크립터를 안전하게 설치하는 중…";
 "wallpaper.restoring" = "배경화면 재설정 중…";
@@ -659,7 +659,7 @@
 "repository.published" = "게시됨";
 "repository.more_patches" = "더 많은 패키지";
 "repository.utilities" = "유틸리티";
-"repository.home_no_sources_message" = "이미지 중심의 3106 패치로 홈을 채우려면 소스를 추가하세요.";
+"repository.home_no_sources_message" = "이미지 중심의 WANNA CRY 패치로 홈을 채우려면 소스를 추가하세요.";
 "repository.home_package_meta" = "%@ · %@";
 "repository.sources_hierarchy_footer" = "소스를 열어 태그와 패키지를 탐색하세요. 신뢰하는 저장소만 추가하세요.";
 "repository.disable_source" = "소스 비활성화";

@@ -19,6 +19,22 @@ struct FeatureHubView: View {
         NavigationStack {
             List {
                 Section {
+                    HStack(spacing: 14) {
+                        AppLogo(size: 56)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("WANNA CRY")
+                                .font(.headline.weight(.bold))
+                                .tracking(1.1)
+                            Text(language.text("common.version", appVersion))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 5)
+                }
+                .listSectionSeparator(.hidden)
+
+                Section {
                     LabeledContent(language.text("home.version"), value: appVersion)
                     LabeledContent(
                         language.text("home.backend"),
