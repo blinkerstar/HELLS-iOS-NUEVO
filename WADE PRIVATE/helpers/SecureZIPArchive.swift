@@ -314,3 +314,26 @@ private struct Entry {
     let uncompressedSize: UInt64
     let dataOffset: UInt64
 }
+
+// WADE PRIVATE - Missing secure ZIP support definitions
+enum WallpaperLabError: Error {
+    case unsupportedPackage
+    case symbolicLinkUnsupported
+    case packageTooLarge
+    case unsafeArchive
+}
+enum WallpaperLabLimits {
+    static let maximumArchiveBytes: Int64 = 100 * 1024 * 1024
+    static let maximumEntryCount = 20000
+    static let maximumExpandedBytes = 512 * 1024 * 1024
+    static let maximumEntryBytes = 128 * 1024 * 1024
+    static let maximumPathBytes = 4096
+}
+enum WallpaperLayoutScanner {
+    static func isContained(_ candidate: URL, in root: URL) -> Bool {
+        let rootPath = root.standardizedFileURL.path
+        let candidatePath = candidate.standardizedFileURL.path
+        let prefix = rootPath.hasSuffix("/") ? rootPath : rootPath + "/"
+        return candidatePath == rootPath || candidatePath.hasPrefix(prefix)
+    }
+}
