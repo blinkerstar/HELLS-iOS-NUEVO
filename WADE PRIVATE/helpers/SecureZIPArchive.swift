@@ -314,3 +314,29 @@ private struct Entry {
     let uncompressedSize: UInt64
     let dataOffset: UInt64
 }
+
+
+// Shared support definitions required by SecureZIPArchive.
+internal enum WallpaperLabError: Error {
+    case unsupportedPackage
+    case symbolicLinkUnsupported
+    case packageTooLarge
+    case unsafeArchive
+}
+
+internal enum WallpaperLabLimits {
+    static let maximumArchiveBytes: UInt64 = 100 * 1024 * 1024
+    static let maximumEntryCount: Int = 20_000
+    static let maximumExpandedBytes: UInt64 = 512 * 1024 * 1024
+    static let maximumEntryBytes: UInt64 = 128 * 1024 * 1024
+    static let maximumPathBytes: Int = 4_096
+}
+
+internal enum WallpaperLayoutScanner {
+    static func isContained(_ candidate: URL, in root: URL) -> Bool {
+        let rootPath = root.standardizedFileURL.path
+        let candidatePath = candidate.standardizedFileURL.path
+        let prefix = rootPath.hasSuffix("/") ? rootPath : rootPath + "/"
+        return candidatePath == rootPath || candidatePath.hasPrefix(prefix)
+    }
+}
