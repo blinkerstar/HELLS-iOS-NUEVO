@@ -1,4 +1,4 @@
-name: Build WADE PRIVATE IPA
+name: Build CARTIER IPA
 
 on:
   workflow_dispatch:
@@ -19,14 +19,14 @@ jobs:
           xcodebuild -version
           xcode-select -p
 
-      - name: Build WADE PRIVATE archive
+      - name: Build CARTIER archive
         run: |
           set -e
           xcodebuild archive \
-            -project "WADE PRIVATE.xcodeproj" \
-            -scheme "WADE PRIVATE" \
+            -project ThreeOneOSFive.xcodeproj \
+            -scheme 3105 \
             -configuration Release \
-            -archivePath "$PWD/build/WADE-PRIVATE.xcarchive" \
+            -archivePath "$PWD/build/ThreeOneOSFive.xcarchive" \
             -destination "generic/platform=iOS" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
@@ -35,7 +35,7 @@ jobs:
       - name: Create IPA
         run: |
           set -e
-          APP_PATH=$(find build/WADE-PRIVATE.xcarchive/Products/Applications -maxdepth 1 -type d -name "*.app" -print -quit)
+          APP_PATH=$(find build/ThreeOneOSFive.xcarchive/Products/Applications -maxdepth 1 -type d -name "*.app" -print -quit)
           if [ -z "$APP_PATH" ]; then
             echo "ERROR: No se encontró la aplicación .app"
             exit 1
@@ -43,12 +43,12 @@ jobs:
           mkdir -p build/Payload
           cp -R "$APP_PATH" build/Payload/
           cd build
-          zip -qry WADE-PRIVATE.ipa Payload
-          test -f WADE-PRIVATE.ipa
+          zip -qry CARTIER.ipa Payload
+          test -f CARTIER.ipa
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: WADE-PRIVATE-IPA
-          path: build/WADE-PRIVATE.ipa
+          name: CARTIER-IPA
+          path: build/CARTIER.ipa
           if-no-files-found: error
