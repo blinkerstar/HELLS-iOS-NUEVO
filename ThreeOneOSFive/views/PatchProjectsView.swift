@@ -21,6 +21,8 @@ struct PatchProjectsView: View {
                 return ["hs alto.3105", "hs legit.3105", "hs cuello.3105", "hs magic.3105", "hs pecho.3105"].contains(filename)
             case 1:
                 return ["hs bajo-antena.3105", "hs pecho-antena.3105"].contains(filename)
+            case 2:
+                return ["hs magic (lados).3105", "hs legit v2 (lados).3105", "hs bajo v2.3105", "hs alto v2.3105", "hs alto + bajo (salas).3105"].contains(filename)
             default:
                 return false
             }
