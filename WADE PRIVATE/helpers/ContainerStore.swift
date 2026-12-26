@@ -716,3 +716,107 @@ enum ContainerStore {
         return "Binary data (\(data.count) bytes) — not text."
     }
 }
+
+// MARK: - WADE PRIVATE container-discovery support
+
+struct ApplicationBundleMetadata: Equatable {
+    let bundleID: String
+    let displayName: String
+    let version: String
+}
+
+enum ApplicationBundleMetadataReader {
+    static func metadata(from data: Data, localizedInfo: [String: Any]? = nil) -> ApplicationBundleMetadata? {
+        guard let info = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] else {
+            return nil
+        }
+        let bundleID = (info["CFBundleIdentifier"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard ContainerBundleCandidateResolver.isValidBundleIdentifier(bundleID) else { return nil }
+        let localized = localizedInfo ?? [:]
+        let displayName = [localized["CFBundleDisplayName"] as? String,
+                           localized["CFBundleName"] as? String,
+                           info["CFBundleDisplayName"] as? String,
+                           info["CFBundleName"] as? String]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? bundleID
+        let version = (info["CFBundleShortVersionString"] as? String)
+            ?? (info["CFBundleVersion"] as? String) ?? ""
+        return ApplicationBundleMetadata(bundleID: bundleID, displayName: displayName, version: version)
+    }
+}
+
+enum AppDisplayNamePolicy {
+    static func resolve(bundleID: String, candidates: [String?]) -> String {
+        for candidate in candidates {
+            guard let value = candidate?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !value.isEmpty,
+                  value != bundleID else { continue }
+            return value
+        }
+        return bundleID
+    }
+}
+
+enum ContainerDiscoveryMerger {
+    static func canonicalPath(_ path: String) -> String {
+        guard !path.isEmpty else { return "" }
+        return URL(fileURLWithPath: path).standardizedFileURL.path
+    }
+}
+
+enum LaunchServicesCandidateExtractor {
+    private static let pattern = #"(?<![A-Za-z0-9_-])(?:[A-Za-z][A-Za-z0-9_-]*\.){1,}[A-Za-z][A-Za-z0-9_-]*(?![A-Za-z0-9_-])"#
+
+    static func identifiers(from data: Data, limit: Int) -> [String] {
+        guard limit > 0, !data.isEmpty else { return [] }
+        let text = String(decoding: data, as: UTF8.self)
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        let nsText = text as NSString
+        let matches = regex.matches(in: text, range: NSRange(location: 0, length: nsText.length))
+        var seen = Set<String>()
+        var result: [String] = []
+        for match in matches where result.count < limit {
+            let value = nsText.substring(with: match.range)
+            guard ContainerBundleCandidateResolver.isValidBundleIdentifier(value), seen.insert(value).inserted else { continue }
+            result.append(value)
+        }
+        return result
+    }
+}
+
+enum ContainerBundleCandidateResolver {
+    static func isValidBundleIdentifier(_ value: String) -> Bool {
+        guard value.count <= 255, value.contains("."), !value.hasPrefix("."), !value.hasSuffix(".") else { return false }
+        let parts = value.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count >= 2 else { return false }
+        return parts.allSatisfy { part in
+            !part.isEmpty && part.first!.isLetter && part.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+        }
+    }
+
+    static func candidates(
+        savedStateNames: [String],
+        preferenceFileNames: [String],
+        artifactNames: [String] = []
+    ) -> [String] {
+        let names = savedStateNames + preferenceFileNames + artifactNames
+        var seen = Set<String>()
+        var result: [String] = []
+        for rawName in names {
+            let name = rawName as NSString
+            let base = name.lastPathComponent
+            let stem = (base as NSString).deletingPathExtension
+            let candidates = [base, stem] + stem.components(separatedBy: CharacterSet(charactersIn: " _-()[]{}"))
+            for candidate in candidates {
+                let cleaned = candidate.trimmingCharacters(in: CharacterSet(charactersIn: ".-_"))
+                guard isValidBundleIdentifier(cleaned), !cleaned.hasPrefix("systemgroup."), seen.insert(cleaned).inserted else { continue }
+                result.append(cleaned)
+            }
+        }
+        return result
+    }
+
+    static func confirmedCandidate(candidates: [String], launchServicesIdentifiers: Set<String>) -> String? {
+        candidates.first { launchServicesIdentifiers.contains($0) }
+    }
+}

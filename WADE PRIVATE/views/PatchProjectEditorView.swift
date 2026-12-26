@@ -416,3 +416,45 @@ struct PatchRuleEditorView: View {
         }
     }
 }
+
+// MARK: - WADE PRIVATE document picker bridge
+
+import UIKit
+import UniformTypeIdentifiers
+
+struct FileDocumentPicker: UIViewControllerRepresentable {
+    let allowsMultipleSelection: Bool
+    let onSelection: (Result<[URL], Error>) -> Void
+    let onCancel: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onSelection: onSelection, onCancel: onCancel)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
+        picker.allowsMultipleSelection = allowsMultipleSelection
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let onSelection: (Result<[URL], Error>) -> Void
+        private let onCancel: () -> Void
+
+        init(onSelection: @escaping (Result<[URL], Error>) -> Void, onCancel: @escaping () -> Void) {
+            self.onSelection = onSelection
+            self.onCancel = onCancel
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            onSelection(.success(urls))
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            onCancel()
+        }
+    }
+}
