@@ -1,0 +1,54 @@
+name: Build WADE PRIVATE IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Xcode
+        run: |
+          xcodebuild -version
+          xcode-select -p
+
+      - name: Build WADE PRIVATE archive
+        run: |
+          set -e
+          xcodebuild archive \
+            -project "WADE PRIVATE.xcodeproj" \
+            -scheme "WADE PRIVATE" \
+            -configuration Release \
+            -archivePath "$PWD/build/WADE-PRIVATE.xcarchive" \
+            -destination "generic/platform=iOS" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Create IPA
+        run: |
+          set -e
+          APP_PATH=$(find build/WADE-PRIVATE.xcarchive/Products/Applications -maxdepth 1 -type d -name "*.app" -print -quit)
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: No se encontró la aplicación .app"
+            exit 1
+          fi
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          cd build
+          zip -qry WADE-PRIVATE.ipa Payload
+          test -f WADE-PRIVATE.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: WADE-PRIVATE-IPA
+          path: build/WADE-PRIVATE.ipa
+          if-no-files-found: error
