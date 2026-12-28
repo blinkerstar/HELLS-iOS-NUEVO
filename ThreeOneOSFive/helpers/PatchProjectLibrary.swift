@@ -19,8 +19,8 @@ struct PatchLibraryItem: Identifiable {
             "Hs Cuello.3105": "Hs Cuello",
             "Hs Magic.3105": "Hs Magic",
             "Hs Pecho.3105": "Hs Pecho",
-            "Hs bajo-antena.3105": "Hs bajo + antena",
-            "Hs pecho-antena.3105": "Hs pecho + antena"
+            "Hs bajo-antena.3105": "Hs bajo/antena",
+            "Hs pecho-antena.3105": "Hs pecho/antena"
         ]
         return names[packageURL.lastPathComponent] ?? project?.name ?? "Patch"
     }
@@ -62,12 +62,7 @@ enum PatchProjectLibrary {
             "Hs Magic.3105",
             "Hs Pecho.3105",
             "Hs bajo-antena.3105",
-            "Hs pecho-antena.3105",
-            "HS Magic (lados).3105",
-            "HS Legit V2 (lados).3105",
-            "HS Bajo V2.3105",
-            "HS Alto V2.3105",
-            "HS alto + bajo (salas).3105"
+            "Hs pecho-antena.3105"
         ]
         // Read only the resources shipped in the app, never the writable library.
         var byID: [UUID: PatchLibraryItem] = [:]

@@ -35,7 +35,7 @@ struct HellsLicenseGateView: View {
                     }
                     .padding(.bottom, 24)
 
-                    Text("WADE SYSTEM")
+                    Text("WADE")
                         .font(.system(size: 31, weight: .black, design: .rounded))
                         .tracking(5)
                         .foregroundStyle(.white)
@@ -123,7 +123,7 @@ struct HellsLicenseGateView: View {
                     .padding(.top, 34)
                     .padding(.horizontal, 22)
 
-                    Text("WADE SYSTEM  •  PRIVATE LICENSE SYSTEM")
+                    Text("WADE  •  PRIVATE LICENSE SYSTEM")
                         .font(.system(size: 9, weight: .semibold, design: .rounded))
                         .tracking(1.6)
                         .foregroundStyle(.white.opacity(0.25))

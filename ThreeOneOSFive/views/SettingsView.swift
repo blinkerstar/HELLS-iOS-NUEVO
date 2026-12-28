@@ -14,10 +14,10 @@ struct SettingsView: View {
                         AppLogo()
 
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("WADE SYSTEM").font(.headline)
+                            Text("WADE").font(.headline)
                             Text(language.text("common.version", appVersion))
                                 .font(.subheadline)
-                                .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09).opacity(0.72))
+                                .foregroundStyle(.secondary)
                         }
                     }
                     .padding(.vertical, 4)
@@ -44,7 +44,7 @@ struct SettingsView: View {
                         Text(language.text("settings.current_version"))
                         Spacer()
                         Text(language.text(appState.isSupported ? "settings.supported" : "settings.unsupported"))
-                        .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09))
+                        .foregroundStyle(appState.isSupported ? Color.primary : Color.primary)
                     }
                     LabeledContent("iOS 17", value: ExploitSupportPolicy.verifiedIOS17Range)
                     LabeledContent("iOS 18", value: ExploitSupportPolicy.verifiedIOS18Range)
@@ -55,7 +55,7 @@ struct SettingsView: View {
                         ForEach(ExploitSupportPolicy.verifiedIOS27Builds, id: \.build) { version in
                             Text(versionLabel(version))
                             .font(.caption.monospaced())
-                            .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09).opacity(0.72))
+                            .foregroundStyle(.secondary)
                         }
                     }
                     .padding(.vertical, 2)
@@ -68,12 +68,12 @@ struct SettingsView: View {
                 Section(language.text("settings.social_media")) {
                     creditsRow(
                         name: "Telegram",
-                        role: "Official CARTIER Telegram",
+                        role: "Official WADE Telegram",
                         url: "https://t.me/c4rtierOfc"
                     )
                     creditsRow(
                         name: "Discord",
-                        role: "Official CARTIER Discord",
+                        role: "Official WADE Discord",
                         url: "https://discord.gg/c4rtier"
                     )
                 }
@@ -86,16 +86,9 @@ struct SettingsView: View {
                     )
                 }
             }
-            .scrollContentBackground(.hidden)
-            .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09))
-            .listRowBackground(Color.clear)
-            .background(Color.clear)
-            .tint(Color(red: 0.55, green: 0.06, blue: 0.09))
-            .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09))
+            .tint(AppTheme.accent)
             .navigationTitle(language.text("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(language.text("common.done")) { dismiss() }
@@ -103,7 +96,6 @@ struct SettingsView: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
     }
 
     private var appVersion: String {
@@ -138,10 +130,10 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(name)
                             .font(.headline)
-                            .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09))
+                            .foregroundStyle(.primary)
                         Text(role)
                             .font(.caption)
-                            .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09).opacity(0.72))
+                            .foregroundStyle(.secondary)
                     }
                     Spacer()
                     Image(systemName: "arrow.up.right")

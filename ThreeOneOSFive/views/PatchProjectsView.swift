@@ -9,38 +9,9 @@ private enum PatchPackagePickerPolicy {
 }
 
 struct PatchProjectsView: View {
+    var footer: AnyView = AnyView(EmptyView())
     @Environment(\.appLanguage) private var language
     @EnvironmentObject private var draftCoordinator: PatchDraftCoordinator
-    var categoryFilter: Int = 0
-
-    private var categoryItems: [PatchLibraryItem] {
-        store.items.filter { item in
-            let filename = item.packageURL.lastPathComponent.lowercased()
-            switch categoryFilter {
-            case 0:
-                return ["hs alto.3105", "hs legit.3105", "hs cuello.3105", "hs magic.3105", "hs pecho.3105"].contains(filename)
-            case 1:
-                return ["hs bajo-antena.3105", "hs pecho-antena.3105"].contains(filename)
-            case 2:
-                return ["hs magic (lados).3105", "hs legit v2 (lados).3105", "hs bajo v2.3105", "hs alto v2.3105", "hs alto + bajo (salas).3105"].contains(filename)
-            default:
-                return false
-            }
-        }
-    }
-
-    private func visibleName(for item: PatchLibraryItem) -> String {
-        switch item.packageURL.lastPathComponent.lowercased() {
-        case "hs alto.3105": return "Hs alto"
-        case "hs legit.3105": return "Hs legit"
-        case "hs cuello.3105": return "Hs Cuello"
-        case "hs magic.3105": return "Hs Magic"
-        case "hs pecho.3105": return "Hs Pecho"
-        case "hs bajo-antena.3105": return "Hs bajo + antena"
-        case "hs pecho-antena.3105": return "Hs pecho + antena"
-        default: return item.displayName
-        }
-    }
     @StateObject private var store = PatchProjectStore()
     @State private var showCreate = false
     @State private var showImporter = false
@@ -71,8 +42,8 @@ struct PatchProjectsView: View {
         }
     }
 
-    init(categoryFilter: Int = 0) {
-        self.categoryFilter = categoryFilter
+    init(footer: AnyView = AnyView(EmptyView())) {
+        self.footer = footer
 #if targetEnvironment(simulator)
         _showCreate = State(
             initialValue: ProcessInfo.processInfo.arguments.contains("--simulate-patch-editor")
@@ -80,36 +51,43 @@ struct PatchProjectsView: View {
 #endif
     }
 
-    // This view deliberately does not own a ScrollView. It is embedded in
-    // CartierDashboardView's single vertical scroll container so patches and
-    // the category controls always move together as one continuous page.
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if categoryItems.isEmpty && !store.isBusy {
-                emptyState
-                    .padding(.horizontal, 18)
-            } else {
-                LazyVStack(spacing: 11) {
-                    ForEach(categoryItems) { item in
-                        itemRow(item)
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("FUNCIONES")
+                        .font(.system(size: 25, weight: .black, design: .rounded))
+                    Spacer()
                 }
-                .padding(.horizontal, 1)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+
+                if store.items.isEmpty && !store.isBusy {
+                    emptyState
+                        .padding(.horizontal, 18)
+                } else {
+                    LazyVStack(spacing: 3) { // aproximadamente 1 mm entre tarjetas
+                        ForEach(store.items) { item in
+                            itemRow(item)
+                        }
+                    }
+                    .padding(.horizontal, 18)
+                }
+                footer
             }
+            .padding(.bottom, 24)
         }
-        .padding(.bottom, 8)
-        .background(Color.clear)
-        .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09))
+        .background(Color(uiColor: .systemGroupedBackground))
         .overlay(alignment: .top) {
             if let toastMessage {
                 Text(toastMessage)
                     .font(.subheadline.weight(.semibold))
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09))
+                    .foregroundStyle(.white)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity)
-                    .background(Color.black.opacity(0.22), in: Capsule())
+                    .background(Color.black.opacity(0.90), in: Capsule())
                     .padding(.horizontal, 20)
                     .padding(.top, 8)
             }
@@ -119,18 +97,14 @@ struct PatchProjectsView: View {
     @ViewBuilder
     private func itemRow(_ item: PatchLibraryItem) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: item.isLocked ? "lock.doc.fill" : "shippingbox.fill")
+            AppRowIcon(systemName: item.isLocked ? "lock.doc.fill" : "shippingbox.fill")
+            Text(item.displayName)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09))
-                .frame(width: 28, height: 28)
-                .background(Color(red: 0.55, green: 0.06, blue: 0.09).opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
-            Text(visibleName(for: item))
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09))
+                .foregroundStyle(.primary)
                 .lineLimit(2)
             Spacer(minLength: 8)
             Toggle(
-                visibleName(for: item),
+                item.displayName,
                 isOn: Binding(
                     get: { pendingPatchStates[item.id] ?? (DevicePatchService.latestReceipt(projectID: item.id) != nil) },
                     set: { setPatchActive($0, for: item) }
@@ -138,19 +112,17 @@ struct PatchProjectsView: View {
             )
             .labelsHidden()
             .disabled(item.isLocked || workingPatchIDs.contains(item.id) || store.isBusy)
-            .tint(Color(red: 0.55, green: 0.06, blue: 0.09))
-            .accessibilityLabel(visibleName(for: item))
+            .accessibilityLabel(item.displayName)
             if workingPatchIDs.contains(item.id) {
-                ProgressView().controlSize(.small).tint(Color(red: 0.55, green: 0.06, blue: 0.09))
+                ProgressView().controlSize(.small)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 18)
         .frame(maxWidth: .infinity)
-        .frame(minHeight: 76)
-        .background(Color.black.opacity(0.20), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color(red: 0.55, green: 0.06, blue: 0.09).opacity(0.58), lineWidth: 1))
-        .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+        .frame(height: 76)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.primary.opacity(0.06), lineWidth: 1))
+        .shadow(color: .black.opacity(0.045), radius: 8, y: 3)
         .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
@@ -233,7 +205,7 @@ struct PatchProjectsView: View {
                 .font(.headline)
             Text("Los patches disponibles aparecerán aquí.")
                 .font(.subheadline)
-                .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09).opacity(0.72))
+                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -244,12 +216,12 @@ struct PatchProjectsView: View {
         VStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: AppTheme.emptyIconSize, weight: .light))
-                .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09).opacity(0.72))
+                .foregroundStyle(.secondary)
             Text(language.text("patch.search_empty"))
                 .font(.headline)
             Text(language.text("patch.search_empty_message"))
                 .font(.subheadline)
-                .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09).opacity(0.72))
+                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -263,15 +235,11 @@ private struct PatchProjectRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: item.isLocked ? "lock.doc.fill" : "shippingbox.fill")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09))
-                .frame(width: 28, height: 28)
-                .background(Color(red: 0.55, green: 0.06, blue: 0.09).opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            AppRowIcon(systemName: item.isLocked ? "lock.doc.fill" : "shippingbox.fill")
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.displayName)
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09))
+                    .foregroundStyle(.primary)
                 Text(item.isLocked
                      ? language.text("patch.tap_to_unlock")
                      : language.text(
@@ -279,13 +247,13 @@ private struct PatchProjectRow: View {
                         Int64((item.project?.rules.count ?? 0) + (item.project?.directories.count ?? 0))
                      ))
                     .font(.caption)
-                    .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09).opacity(0.72))
+                    .foregroundStyle(.secondary)
             }
             Spacer()
             if item.summary.isPasswordProtected {
                 Image(systemName: "key.fill")
                     .font(.caption)
-                    .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09).opacity(0.72))
+                    .foregroundStyle(.secondary)
                     .accessibilityLabel(language.text("patch.password_protected"))
             }
         }
@@ -313,7 +281,7 @@ private struct PatchUnlockView: View {
                     if let errorKey = store.unlockErrorKey {
                         Text(language.text(errorKey))
                             .font(.footnote)
-                            .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09))
+                            .foregroundStyle(.primary)
                     }
                 } footer: {
                     Text(language.text("patch.password_once_message"))
@@ -533,10 +501,10 @@ private struct PatchProjectDetailView: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(rule.bundleID)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09))
+                .foregroundStyle(.primary)
             Text(rule.relativePath)
                 .font(.caption.monospaced())
-                .foregroundStyle(Color(red: 0.55, green: 0.06, blue: 0.09).opacity(0.72))
+                .foregroundStyle(.secondary)
                 .lineLimit(2)
             Label(rule.replacementFilename, systemImage: "arrow.triangle.2.circlepath")
                 .font(.caption)

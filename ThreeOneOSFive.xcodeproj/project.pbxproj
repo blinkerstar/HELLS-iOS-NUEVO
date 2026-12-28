@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-                3105K300 /* CartierDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105K301; };
 		3105A200 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A020; };
 		3105A201 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A021; };
 		3105A203 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A023; };
@@ -157,7 +156,6 @@
 		3105A121 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		3105A122 /* vi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = vi; path = vi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		3105B123 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
-                3105K301 /* CartierDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CartierDashboardView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -235,7 +233,6 @@
 				3105F106 /* WallpaperLabView.swift */,
 				3105F108 /* OnboardingView.swift */,
 				3105K100 /* HellsLicenseGateView.swift */,
-				3105K301 /* CartierDashboardView.swift */,
 			);
 			path = views;
 			sourceTree = "<group>";
@@ -424,7 +421,6 @@
 				3105I201,
 				3105K200,
 				3105K201,
-				3105K300,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

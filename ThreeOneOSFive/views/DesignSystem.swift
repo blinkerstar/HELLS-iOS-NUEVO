@@ -1,8 +1,8 @@
 import SwiftUI
 
 enum AppTheme {
-    // CARTIER identity: black glass surfaces and electric cyan accents.
-    static let accent = Color(red: 0.55, green: 0.06, blue: 0.09)
+    // CARTIER monochrome identity: only black, white and neutral grays.
+    static let accent = Color.primary
     static let pageBackground = Color(uiColor: .systemBackground)
     static let consoleBackground = Color(uiColor: .secondarySystemBackground)
     static let pageInset: CGFloat = 16
@@ -81,12 +81,23 @@ struct AppLogo: View {
     var size: CGFloat = 44
 
     var body: some View {
-        Image("CartierOfficialLogo")
-            .resizable()
-            .scaledToFill()
-            .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous).stroke(Color(red: 0.55, green: 0.06, blue: 0.09).opacity(0.7), lineWidth: 1))
-            .accessibilityHidden(true)
+        Group {
+            if let icon = UIImage(named: "AppIcon60x60")
+                ?? Bundle.main.path(forResource: "AppIcon60x60@2x", ofType: "png").flatMap(UIImage.init(contentsOfFile:))
+                ?? UIImage(named: "AppIcon") {
+                Image(uiImage: icon)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(AppTheme.accent)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+        .accessibilityHidden(true)
     }
 }
