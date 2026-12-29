@@ -119,7 +119,7 @@ struct AppDataBrowserView: View {
                     let workspaceDestination = FileBrowserDestination(
                         containerPath: workspaceURL.path,
                         startPath: workspaceURL.path,
-                        title: "CARTIER",
+                        title: "Private",
                         bundleID: nil
                     )
                     NavigationLink(value: workspaceDestination) {

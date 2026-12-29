@@ -101,3 +101,36 @@ struct AppLogo: View {
         .accessibilityHidden(true)
     }
 }
+
+// Shared visual switch; the binding remains owned by the existing patch handler.
+struct WadeSwitch: View {
+    @Binding var isOn: Bool
+    var accent: Color
+    var label: String
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Button {
+            isOn.toggle()
+        } label: {
+            ZStack(alignment: isOn ? .trailing : .leading) {
+                Capsule().fill(isOn ? accent : Color(uiColor: .tertiarySystemFill))
+                Capsule().strokeBorder(Color.primary.opacity(0.35), lineWidth: 1)
+                Capsule()
+                    .fill(LinearGradient(colors: [.white, Color(white: 0.72)], startPoint: .top, endPoint: .bottom))
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.8), lineWidth: 1))
+                    .frame(width: 31, height: 23)
+                    .padding(3)
+            }
+            .frame(width: 60, height: 30)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .animation(.easeInOut(duration: 0.2), value: isOn)
+        .accessibilityLabel(label)
+        .accessibilityValue(isOn ? "Activado" : "Desactivado")
+        .accessibilityAddTraits(.isButton)
+        .opacity(isEnabled ? 1 : 0.7)
+    }
+}

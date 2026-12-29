@@ -6,21 +6,24 @@ struct PatchLibraryItem: Identifiable {
     var contentKey: Data?
     var packageURL: URL
 
-    var id: UUID { summary.packageID }
+    var id: UUID { project?.id ?? summary.packageID }
     var isLocked: Bool { project == nil }
     var displayName: String {
         let names = [
-            "Aim Drag.3105": "Hs alto",
-            "Aim Lock.3105": "Hs legit",
-            "Cuello + Antena.3105": "Hs bajo/antena",
-            "Pecho + Antena.3105": "Hs pecho/antena",
-            "Hs alto.3105": "Hs alto",
-            "Hs legit.3105": "Hs legit",
-            "Hs Cuello.3105": "Hs Cuello",
-            "Hs Magic.3105": "Hs Magic",
-            "Hs Pecho.3105": "Hs Pecho",
-            "Hs bajo-antena.3105": "Hs bajo/antena",
-            "Hs pecho-antena.3105": "Hs pecho/antena"
+            "hs lados.3105": "hs lados",
+            "hs alto v2.3105": "hs alto v2",
+            "hs precaución.3105": "hs precaución",
+            "Aim Drag.3105": "hs alto",
+            "Aim Lock.3105": "hs legit",
+            "Cuello + Antena.3105": "hs bajo + antena",
+            "Pecho + Antena.3105": "hs pecho + antena",
+            "Hs alto.3105": "hs alto",
+            "Hs legit.3105": "hs legit",
+            "Hs Cuello.3105": "hs bajo",
+            "Hs Magic.3105": "hs magic",
+            "Hs Pecho.3105": "hs pecho",
+            "Hs bajo-antena.3105": "hs bajo + antena",
+            "Hs pecho-antena.3105": "hs pecho + antena"
         ]
         return names[packageURL.lastPathComponent] ?? project?.name ?? "Patch"
     }
@@ -62,7 +65,10 @@ enum PatchProjectLibrary {
             "Hs Magic.3105",
             "Hs Pecho.3105",
             "Hs bajo-antena.3105",
-            "Hs pecho-antena.3105"
+            "Hs pecho-antena.3105",
+            "hs lados.3105",
+            "hs alto v2.3105",
+            "hs precaución.3105"
         ]
         // Read only the resources shipped in the app, never the writable library.
         var byID: [UUID: PatchLibraryItem] = [:]
@@ -84,6 +90,24 @@ enum PatchProjectLibrary {
                 log("patch: skipped invalid bundled package \(name)")
             }
         }
+        // Each Partidas slot has its own stable receipt identity, even when
+        // the exported packages share the same original package UUID.
+        let partidas = ["Colores v1", "Colores v2", "Blanco v1", "Marihuana v1", "rosa v1"]
+        var partidaItems: [PatchLibraryItem] = []
+        for (index, name) in partidas.enumerated() {
+            guard let url = Bundle.main.url(forResource: name + ".3105", withExtension: nil, subdirectory: "BundledPatches") else { continue }
+            do {
+                let data = try readPackage(at: url)
+                let summary = try PatchPackageCodec.inspect(data)
+                let decoded = try PatchPackageCodec.decode(data, password: nil)
+                var project = decoded.project
+                project.id = UUID(uuidString: "A40D0B00-0000-4000-8000-00000000000\(index + 1)")!
+                project.name = name
+                partidaItems.append(PatchLibraryItem(summary: summary, project: project, contentKey: decoded.contentKey, packageURL: url))
+            } catch {
+                log("patch: could not load Partidas package \(name)")
+            }
+        }
         return byID.values.sorted { lhs, rhs in
             let leftName = lhs.packageURL.lastPathComponent
             let rightName = rhs.packageURL.lastPathComponent
@@ -93,7 +117,7 @@ enum PatchProjectLibrary {
             if leftOrder != nil { return true }
             if rightOrder != nil { return false }
             return (lhs.project?.updatedAt ?? .distantPast) > (rhs.project?.updatedAt ?? .distantPast)
-        }
+        } + partidaItems
     }
 
 

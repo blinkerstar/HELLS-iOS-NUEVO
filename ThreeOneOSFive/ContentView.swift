@@ -13,7 +13,7 @@ struct ContentView: View {
     @State private var filesSession = FilesTabSession()
     @AppStorage(FeatureVisibility.cleanerStorageKey) private var cleanerEnabled = true
     @AppStorage(FeatureVisibility.wallpapersStorageKey) private var wallpapersEnabled = true
-    @AppStorage("CARTIER.appearance.dark") private var isDarkAppearance = false
+    @AppStorage("CARTIER.appearance.dark") private var isDarkAppearance = true
     @AppStorage("CARTIER.profile.name") private var profileName = "Usuario"
     @AppStorage("CARTIER.profile.photo") private var profilePhotoBase64 = ""
     @State private var selectedProfilePhoto: PhotosPickerItem?
@@ -48,31 +48,7 @@ struct ContentView: View {
 
     private var functionsView: some View {
         PatchProjectsView(footer: AnyView(
-            VStack(alignment: .leading, spacing: 10) {
-                Text("HOLOGRAMAS FFTH")
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .tracking(3)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 2)
-
-                VStack(spacing: 14) {
-                    BundledHologramRow(filename: "Holograma-Armas.3105", detail: "Armas/Amarillo", notify: showHologramToast)
-                    BundledHologramRow(filename: "Holograma-Armas -R-.3105", detail: "Armas/Rosado", notify: showHologramToast)
-                }
-                .padding(.horizontal, 18)
-
-                Text("HOLOGRAMAS FFMAX")
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .tracking(3)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 2)
-
-                BundledHologramRow(filename: "Holograma Venom.3105", detail: "Armas/Rojo", notify: showHologramToast)
-                    .padding(.horizontal, 18)
-
-            }
+            PatchProjectsView(salasOnly: true)
         ))
         .overlay(alignment: .top) {
             if let hologramToast {
@@ -132,7 +108,7 @@ struct ContentView: View {
                     .font(.system(size: 35, weight: .black, design: .serif))
                     .tracking(5)
                     .foregroundStyle(.white)
-                Text("WADE SYSTEM")
+                Text("PRIVATE")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(3.5)
                     .foregroundStyle(.white.opacity(0.68))
@@ -146,7 +122,7 @@ struct ContentView: View {
         .padding(.bottom, 14)
         .shadow(color: .black.opacity(0.12), radius: 12, y: 5)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("WADE SYSTEM")
+        .accessibilityLabel("WADE PRIVATE")
     }
 
     private var bottomNavigation: some View {
@@ -190,53 +166,7 @@ struct ContentView: View {
     }
 
     private var partidasView: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("PARTIDAS")
-                    .font(.system(size: 25, weight: .black, design: .rounded))
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-
-                VStack(spacing: 14) {
-                    visualOption("Panel", detail: "Ensamblaje")
-                    visualOption("Aimbot y ESP", detail: "Ensamblaje")
-                    visualOption("120/144 FPS", detail: "Forzar el límite de fotogramas")
-                }
-                .padding(.horizontal, 18)
-
-                Text("TEXTURAS")
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .tracking(3)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 2)
-
-                VStack(spacing: 14) {
-                    visualOption("Textura celestial", detail: "Personaje Santino")
-                    visualOption("Textura Mordecai", detail: "Personaje Alok Despertado")
-                    visualOption("Textura Hombre Araña", detail: "Personaje Alok Despertado")
-                    visualOption("Textura Alien-X", detail: "Personaje Alok Despertado")
-                }
-                .padding(.horizontal, 18)
-                .padding(.bottom, 24)
-            }
-        }
-        .background(Color(uiColor: .systemGroupedBackground))
-        .overlay(alignment: .top) {
-            if let hologramToast {
-                Text(hologramToast)
-                    .font(.subheadline.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity)
-                    .background(Color.black.opacity(0.90), in: Capsule())
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .allowsHitTesting(false)
-            }
-        }
+        ScrollView { PatchProjectsView(partidasOnly: true) }
     }
 
     private func showHologramToast(_ message: String) {
@@ -252,18 +182,12 @@ struct ContentView: View {
 
     private func visualOption(_ title: String, detail: String) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "square.stack.3d.up")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: 30, height: 30)
-                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text(title).font(.system(size: 16, weight: .semibold))
                 Text(detail).font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            Toggle(title, isOn: .constant(false))
-                .labelsHidden()
+            WadeSwitch(isOn: .constant(false), accent: accent, label: title)
                 .disabled(true)
                 .accessibilityHidden(true)
         }
@@ -556,9 +480,9 @@ private struct BundledHologramRow: View {
 }
 
 
-private enum WadePalette {
+enum WadePalette {
     static let colors: [(name: String, color: Color)] = [
-        ("Gris", .gray), ("Rojo", .red), ("Azul", .blue), ("Verde", .green),
+        ("Blanco", .white), ("Negro", .black), ("Gris", .gray), ("Rojo", .red), ("Azul", .blue), ("Verde", .green),
         ("Morado", .purple), ("Naranja", .orange), ("Rosa", .pink), ("Amarillo", .yellow),
         ("Cian", .cyan), ("Turquesa", .teal),
         ("Granate", Color(red: 0.55, green: 0.08, blue: 0.12)),

@@ -10,6 +10,8 @@ private enum PatchPackagePickerPolicy {
 
 struct PatchProjectsView: View {
     var footer: AnyView = AnyView(EmptyView())
+    var salasOnly = false
+    var partidasOnly = false
     @Environment(\.appLanguage) private var language
     @EnvironmentObject private var draftCoordinator: PatchDraftCoordinator
     @StateObject private var store = PatchProjectStore()
@@ -19,6 +21,33 @@ struct PatchProjectsView: View {
     @State private var workingPatchIDs: Set<UUID> = []
     @State private var pendingPatchStates: [UUID: Bool] = [:]
     @State private var toastMessage: String?
+    @State private var patchResult: PatchResult?
+
+    private struct PatchResult: Identifiable {
+        let id = UUID()
+        let title: String
+        let message: String
+        let success: Bool
+    }
+
+    private var sectionItems: [PatchLibraryItem] {
+        let salas = ["hs lados.3105", "hs alto v2.3105", "hs precaución.3105"]
+        let partidas = ["Colores v1.3105", "Colores v2.3105", "Blanco v1.3105", "Marihuana v1.3105", "rosa v1.3105"]
+        if partidasOnly { return store.items.filter { partidas.contains($0.packageURL.lastPathComponent) } }
+        return store.items.filter { !partidas.contains($0.packageURL.lastPathComponent) && salas.contains($0.packageURL.lastPathComponent) == salasOnly }
+    }
+
+    @AppStorage("WADE.ui.accent") private var accentIndex = 0
+    private var wadeAccent: Color {
+        WadePalette.colors[WadePalette.colors.indices.contains(accentIndex) ? accentIndex : 0].color
+    }
+
+    private func wadePatchDetail(_ item: PatchLibraryItem) -> String {
+        switch item.packageURL.lastPathComponent {
+        case "Hs Pecho.3105": return "Caché"
+        default: return "Avatar"
+        }
+    }
 
     private var filteredItems: [PatchLibraryItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -42,8 +71,10 @@ struct PatchProjectsView: View {
         }
     }
 
-    init(footer: AnyView = AnyView(EmptyView())) {
+    init(footer: AnyView = AnyView(EmptyView()), salasOnly: Bool = false, partidasOnly: Bool = false) {
         self.footer = footer
+        self.salasOnly = salasOnly
+        self.partidasOnly = partidasOnly
 #if targetEnvironment(simulator)
         _showCreate = State(
             initialValue: ProcessInfo.processInfo.arguments.contains("--simulate-patch-editor")
@@ -52,32 +83,43 @@ struct PatchProjectsView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Text("FUNCIONES")
-                        .font(.system(size: 25, weight: .black, design: .rounded))
-                    Spacer()
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-
-                if store.items.isEmpty && !store.isBusy {
-                    emptyState
-                        .padding(.horizontal, 18)
-                } else {
-                    LazyVStack(spacing: 3) { // aproximadamente 1 mm entre tarjetas
-                        ForEach(store.items) { item in
-                            itemRow(item)
-                        }
-                    }
-                    .padding(.horizontal, 18)
-                }
-                footer
+        Group {
+            if salasOnly || partidasOnly {
+                sectionContent
+            } else {
+                ScrollView { sectionContent }
             }
-            .padding(.bottom, 24)
         }
         .background(Color(uiColor: .systemGroupedBackground))
+        .fullScreenCover(item: $patchResult) { result in
+            ZStack {
+                Color.black.opacity(0.55).ignoresSafeArea()
+                VStack(spacing: 12) {
+                    Image(systemName: result.success ? "checkmark" : "xmark")
+                        .font(.system(size: 23, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 46, height: 46)
+                        .background(Color(red: 0.55, green: 0.06, blue: 0.06), in: Circle())
+                    Text(result.title).font(.headline)
+                    Text(result.message).font(.subheadline).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    Button {
+                        patchResult = nil
+                    } label: {
+                        Text("OK").font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(Color.primary.opacity(0.07), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(20)
+                .frame(maxWidth: 320)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
+                .padding(.horizontal, 24)
+            }
+            .wadeTransparentPresentation()
+        }
         .overlay(alignment: .top) {
             if let toastMessage {
                 Text(toastMessage)
@@ -94,32 +136,61 @@ struct PatchProjectsView: View {
         }
     }
 
+    private var sectionContent: some View {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text(partidasOnly ? "PARTIDAS" : (salasOnly ? "FUNCIONES SALAS" : "FUNCIONES"))
+                        .font(.system(size: 25, weight: .black, design: .rounded))
+                    Spacer()
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+
+                if sectionItems.isEmpty && !store.isBusy {
+                    emptyState
+                        .padding(.horizontal, 18)
+                } else {
+                    LazyVStack(spacing: 18) {
+                        ForEach(sectionItems) { item in
+                            itemRow(item)
+                        }
+                    }
+                    .padding(.horizontal, 18)
+                }
+                footer
+            }
+            .padding(.bottom, 24)
+    }
+
     @ViewBuilder
     private func itemRow(_ item: PatchLibraryItem) -> some View {
         HStack(spacing: 12) {
-            AppRowIcon(systemName: item.isLocked ? "lock.doc.fill" : "shippingbox.fill")
-            Text(item.displayName)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(2)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(item.displayName)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+                Text(partidasOnly ? "Patch" : wadePatchDetail(item))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
             Spacer(minLength: 8)
-            Toggle(
-                item.displayName,
-                isOn: Binding(
-                    get: { pendingPatchStates[item.id] ?? (DevicePatchService.latestReceipt(projectID: item.id) != nil) },
-                    set: { setPatchActive($0, for: item) }
-                )
-            )
-            .labelsHidden()
+            WadeSwitch(isOn: Binding(
+                get: { pendingPatchStates[item.id] ?? (DevicePatchService.latestReceipt(projectID: item.id) != nil) },
+                set: { setPatchActive($0, for: item) }
+            ), accent: wadeAccent, label: item.displayName)
             .disabled(item.isLocked || workingPatchIDs.contains(item.id) || store.isBusy)
             .accessibilityLabel(item.displayName)
             if workingPatchIDs.contains(item.id) {
-                ProgressView().controlSize(.small)
+                VStack(spacing: 2) {
+                    ProgressView().controlSize(.small)
+                    Text("Procesando…").font(.caption2)
+                }
             }
         }
         .padding(.horizontal, 18)
         .frame(maxWidth: .infinity)
-        .frame(height: 76)
+        .frame(minHeight: 82)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.primary.opacity(0.06), lineWidth: 1))
         .shadow(color: .black.opacity(0.045), radius: 8, y: 3)
@@ -151,9 +222,11 @@ struct PatchProjectsView: View {
                     store.reload()
                     workingPatchIDs.remove(item.id)
                     pendingPatchStates.removeValue(forKey: item.id)
-                    showPatchToast(shouldActivate
-                        ? "El patch a sido activado correctamente"
-                        : "El patch a sido desactivado correctamente")
+                    patchResult = PatchResult(
+                        title: shouldActivate ? "Aplicado con éxito" : "Desactivado con éxito",
+                        message: "\(item.displayName) se ha \(shouldActivate ? "aplicado" : "desactivado").",
+                        success: true
+                    )
                 }
             } catch let error as PatchPackageError {
                 await MainActor.run {
@@ -166,7 +239,7 @@ struct PatchProjectsView: View {
                     let message = shouldActivate
                         ? "El patch no se pudo aplicar correctamente (\(reason))"
                         : "El patch no se pudo desactivar correctamente (\(reason))"
-                    showPatchToast(message)
+                    patchResult = PatchResult(title: "No se pudo completar", message: message, success: false)
                 }
             } catch {
                 await MainActor.run {
@@ -177,7 +250,7 @@ struct PatchProjectsView: View {
                     let message = shouldActivate
                         ? "El patch no se pudo aplicar correctamente (\(reason))"
                         : "El patch no se pudo desactivar correctamente (\(reason))"
-                    showPatchToast(message)
+                    patchResult = PatchResult(title: "No se pudo completar", message: message, success: false)
                 }
             }
         }
@@ -648,4 +721,15 @@ private struct PatchActivityView: UIViewControllerRepresentable {
         _ uiViewController: UIActivityViewController,
         context: Context
     ) {}
+}
+
+private extension View {
+    @ViewBuilder
+    func wadeTransparentPresentation() -> some View {
+        if #available(iOS 16.4, *) {
+            self.presentationBackground(.clear)
+        } else {
+            self
+        }
+    }
 }

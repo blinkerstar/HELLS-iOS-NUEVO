@@ -29,9 +29,11 @@ struct HellsLicenseGateView: View {
                         RoundedRectangle(cornerRadius: 23, style: .continuous)
                             .stroke(Color.white.opacity(0.2), lineWidth: 1)
                             .frame(width: 76, height: 76)
-                        Text("C")
-                            .font(.system(size: 43, weight: .black, design: .rounded))
-                            .foregroundStyle(.white)
+                        Image("PrivateLogo")
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 76, height: 76)
+                            .clipShape(RoundedRectangle(cornerRadius: 23, style: .continuous))
                     }
                     .padding(.bottom, 24)
 
@@ -66,7 +68,7 @@ struct HellsLicenseGateView: View {
                                 Image(systemName: "key.horizontal.fill")
                                     .font(.system(size: 14, weight: .medium))
                                     .foregroundStyle(.white.opacity(0.48))
-                                TextField("Cartier-xxxxxxxxxxxxxxxx-lic", text: $licenseKey)
+                                TextField("Introduce tu key", text: $licenseKey)
                                     .font(.system(size: 13, weight: .medium, design: .monospaced))
                                     .textInputAutocapitalization(.never)
                                     .autocorrectionDisabled()
