@@ -16,6 +16,25 @@ enum AppTheme {
     static let selectionIconSize: CGFloat = 18
 }
 
+
+struct PrivateChamferedCard: Shape {
+    var cut: CGFloat = 24
+    func path(in rect: CGRect) -> Path {
+        let c = min(cut, min(rect.width, rect.height) * 0.28)
+        var path = Path()
+        path.move(to: CGPoint(x: c, y: 0))
+        path.addLine(to: CGPoint(x: rect.maxX - c, y: 0))
+        path.addLine(to: CGPoint(x: rect.maxX, y: c))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - c))
+        path.addLine(to: CGPoint(x: rect.maxX - c, y: rect.maxY))
+        path.addLine(to: CGPoint(x: c, y: rect.maxY))
+        path.addLine(to: CGPoint(x: 0, y: rect.maxY - c))
+        path.addLine(to: CGPoint(x: 0, y: c))
+        path.closeSubpath()
+        return path
+    }
+}
+
 struct AppRowIcon: View {
     let systemName: String
     var tint: Color = AppTheme.accent
@@ -111,23 +130,31 @@ struct WadeSwitch: View {
 
     var body: some View {
         Button {
-            isOn.toggle()
+            withAnimation(.spring(response: 0.24, dampingFraction: 0.78)) { isOn.toggle() }
         } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
-                Capsule().fill(isOn ? accent : Color(uiColor: .tertiarySystemFill))
-                Capsule().strokeBorder(Color.primary.opacity(0.35), lineWidth: 1)
                 Capsule()
-                    .fill(LinearGradient(colors: [.white, Color(white: 0.72)], startPoint: .top, endPoint: .bottom))
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.8), lineWidth: 1))
-                    .frame(width: 31, height: 23)
-                    .padding(3)
+                    .fill(LinearGradient(
+                        colors: isOn
+                            ? [accent.opacity(0.92), accent.opacity(0.58)]
+                            : [Color(white: 0.34).opacity(0.92), Color(white: 0.20).opacity(0.96)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ))
+                Capsule().strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
+                Capsule().fill(Color.black.opacity(0.20)).blur(radius: 3).padding(.top, 2).padding(.horizontal, 2)
+                Circle()
+                    .fill(LinearGradient(colors: [.white, Color(white: 0.91)], startPoint: .top, endPoint: .bottom))
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.95), lineWidth: 1))
+                    .shadow(color: .black.opacity(0.32), radius: 3, y: 2)
+                    .frame(width: 27, height: 27)
+                    .padding(2)
             }
-            .frame(width: 60, height: 30)
+            .frame(width: 60, height: 32)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .animation(.easeInOut(duration: 0.2), value: isOn)
+        .animation(.spring(response: 0.24, dampingFraction: 0.78), value: isOn)
         .accessibilityLabel(label)
         .accessibilityValue(isOn ? "Activado" : "Desactivado")
         .accessibilityAddTraits(.isButton)

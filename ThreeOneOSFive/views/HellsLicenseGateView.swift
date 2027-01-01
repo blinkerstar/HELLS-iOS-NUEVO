@@ -37,7 +37,7 @@ struct HellsLicenseGateView: View {
                     }
                     .padding(.bottom, 24)
 
-                    Text("WADE")
+                    Text("PRIVATE")
                         .font(.system(size: 31, weight: .black, design: .rounded))
                         .tracking(5)
                         .foregroundStyle(.white)
@@ -53,7 +53,7 @@ struct HellsLicenseGateView: View {
                                 .font(.system(size: 12, weight: .bold, design: .rounded))
                                 .tracking(1.3)
                                 .foregroundStyle(.white)
-                            Text("Introduce tu key WADE para desbloquear la aplicación.")
+                            Text("Introduce tu key PRIVATE para desbloquear la aplicación.")
                                 .font(.system(size: 13))
                                 .foregroundStyle(.white.opacity(0.55))
                                 .fixedSize(horizontal: false, vertical: true)
@@ -112,7 +112,7 @@ struct HellsLicenseGateView: View {
 
                         HStack(spacing: 7) {
                             Image(systemName: "lock.shield.fill")
-                            Text("Conexión segura · Licencia verificada por WADE")
+                            Text("Conexión segura · Licencia verificada por PRIVATE")
                         }
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.white.opacity(0.38))
@@ -125,7 +125,7 @@ struct HellsLicenseGateView: View {
                     .padding(.top, 34)
                     .padding(.horizontal, 22)
 
-                    Text("WADE  •  PRIVATE LICENSE SYSTEM")
+                    Text("PRIVATE  •  LICENSE SYSTEM")
                         .font(.system(size: 9, weight: .semibold, design: .rounded))
                         .tracking(1.6)
                         .foregroundStyle(.white.opacity(0.25))

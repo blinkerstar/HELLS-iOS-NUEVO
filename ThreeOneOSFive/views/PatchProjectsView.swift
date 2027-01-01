@@ -22,6 +22,7 @@ struct PatchProjectsView: View {
     @State private var pendingPatchStates: [UUID: Bool] = [:]
     @State private var toastMessage: String?
     @State private var patchResult: PatchResult?
+    @State private var showAlternateHS = false
 
     private struct PatchResult: Identifiable {
         let id = UUID()
@@ -31,10 +32,24 @@ struct PatchProjectsView: View {
     }
 
     private var sectionItems: [PatchLibraryItem] {
-        let salas = ["hs lados.3105", "hs alto v2.3105", "hs precaución.3105"]
         let partidas = ["Colores v1.3105", "Colores v2.3105", "Blanco v1.3105", "Marihuana v1.3105", "rosa v1.3105"]
-        if partidasOnly { return store.items.filter { partidas.contains($0.packageURL.lastPathComponent) } }
-        return store.items.filter { !partidas.contains($0.packageURL.lastPathComponent) && salas.contains($0.packageURL.lastPathComponent) == salasOnly }
+        let standardHS = ["Hs alto.3105", "Hs Pecho.3105", "hs lados.3105", "Hs Cuello.3105", "Hs Magic.3105", "Hs legit.3105"]
+        let alternateHS = ["hs precauci├│n.3105", "hs alto v2.3105", "Hs pecho-antena.3105", "Hs bajo-antena.3105"]
+        // Partidas keeps its three empty assignment slots; its bundled patches remain
+        // in the project but are not assigned to this category.
+        if partidasOnly { return [] }
+        if salasOnly { return [] }
+        let selectedNames = showAlternateHS ? alternateHS : standardHS
+        return selectedNames.compactMap { name in
+            if name.lowercased().contains("precau") {
+                // The bundled filename contains legacy mojibake; match its stable prefix
+                // without renaming or rewriting the original package.
+                return store.items.first {
+                    $0.packageURL.lastPathComponent.lowercased().contains("precau")
+                }
+            }
+            return store.items.first { $0.packageURL.lastPathComponent == name }
+        }
     }
 
     @AppStorage("WADE.ui.accent") private var accentIndex = 0
@@ -44,8 +59,7 @@ struct PatchProjectsView: View {
 
     private func wadePatchDetail(_ item: PatchLibraryItem) -> String {
         switch item.packageURL.lastPathComponent {
-        case "Hs Pecho.3105": return "Caché"
-        default: return "Avatar"
+        default: return "avatar"
         }
     }
 
@@ -99,7 +113,7 @@ struct PatchProjectsView: View {
                         .font(.system(size: 23, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(width: 46, height: 46)
-                        .background(Color(red: 0.55, green: 0.06, blue: 0.06), in: Circle())
+                        .background(result.success ? wadeAccent : Color(red: 0.72, green: 0.12, blue: 0.16), in: Circle())
                     Text(result.title).font(.headline)
                     Text(result.message).font(.subheadline).foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -120,6 +134,36 @@ struct PatchProjectsView: View {
             }
             .wadeTransparentPresentation()
         }
+        .overlay {
+            if !workingPatchIDs.isEmpty {
+                ZStack {
+                    Color.black.opacity(0.58).ignoresSafeArea()
+                    VStack(spacing: 14) {
+                        ProgressView().controlSize(.large).tint(wadeAccent)
+                        Text(pendingPatchStates.values.first == true ? "INJECTING PATCH" : "REMOVING PATCH")
+                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .foregroundStyle(.primary)
+                        Text(pendingPatchStates.values.first == true
+                             ? "Please wait while the patch is being applied."
+                             : "Please wait while the patch is being removed.")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                        Text("Processing patch")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(wadeAccent)
+                    }
+                    .padding(24)
+                    .frame(maxWidth: 310)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.24), lineWidth: 1))
+                    .shadow(color: .black.opacity(0.3), radius: 24, y: 12)
+                    .padding(.horizontal, 28)
+                }
+                .transition(.opacity)
+                .zIndex(20)
+            }
+        }
         .overlay(alignment: .top) {
             if let toastMessage {
                 Text(toastMessage)
@@ -139,18 +183,48 @@ struct PatchProjectsView: View {
     private var sectionContent: some View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text(partidasOnly ? "PARTIDAS" : (salasOnly ? "FUNCIONES SALAS" : "FUNCIONES"))
+                    Text(partidasOnly ? "GAMES" : (salasOnly ? "ROOM FUNCTIONS" : "FUNCTIONS"))
                         .font(.system(size: 25, weight: .black, design: .rounded))
                     Spacer()
+                    if !partidasOnly && !salasOnly {
+                        Button {
+                            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                                showAlternateHS.toggle()
+                            }
+                        } label: {
+                            Text("HS")
+                                .font(.system(size: 10, weight: .heavy, design: .rounded))
+                                .foregroundStyle(.white)
+                                .frame(width: 30, height: 30)
+                                .background(wadeAccent.opacity(0.9), in: Circle())
+                                .overlay(Circle().stroke(Color.white.opacity(0.25), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(showAlternateHS ? "Show previous HS patches" : "Show alternate HS patches")
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
 
-                if sectionItems.isEmpty && !store.isBusy {
+                if sectionItems.isEmpty && !store.isBusy && !partidasOnly {
                     emptyState
                         .padding(.horizontal, 18)
                 } else {
-                    LazyVStack(spacing: 18) {
+                    LazyVStack(spacing: 12) {
+                        if partidasOnly {
+                            ForEach(Array(["menu", "menu", "reset guest"].enumerated()), id: \.offset) { entry in
+                                unassignedPartidaRow(entry.element)
+                            }
+                            Text("TEXTURES")
+                                .font(.system(size: 13, weight: .bold, design: .rounded))
+                                .tracking(2.2)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 4)
+                            ForEach(["Texture 1", "Texture 2", "Texture 3", "Texture 4", "Texture 5"], id: \.self) { textureName in
+                                unassignedTextureRow(textureName)
+                            }
+                        }
                         ForEach(sectionItems) { item in
                             itemRow(item)
                         }
@@ -162,6 +236,66 @@ struct PatchProjectsView: View {
             .padding(.bottom, 24)
     }
 
+    // These three entries intentionally remain presentation-only until patches are assigned.
+    private func unassignedPartidaRow(_ title: String) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.primary)
+                Text("No patch assigned")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            WadeSwitch(isOn: .constant(false), accent: wadeAccent, label: title)
+                .disabled(true)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 70)
+        .background { PrivateChamferedCard(cut: 22).fill(.ultraThinMaterial) }
+        .background { PrivateChamferedCard(cut: 22).fill(LinearGradient(colors: [wadeAccent.opacity(0.15), Color.white.opacity(0.035), wadeAccent.opacity(0.07)], startPoint: .topLeading, endPoint: .bottomTrailing)) }
+        .clipShape(PrivateChamferedCard(cut: 22))
+        .overlay(PrivateChamferedCard(cut: 22).stroke(LinearGradient(colors: [Color.white.opacity(0.30), wadeAccent.opacity(0.22), Color.white.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+        .overlay(alignment: .top) {
+            PrivateChamferedCard(cut: 22).fill(LinearGradient(colors: [Color.white.opacity(0.10), .clear], startPoint: .top, endPoint: .center))
+                .allowsHitTesting(false)
+        }
+    }
+
+
+    // Texture slots are intentionally unassigned until the user supplies the five packages.
+    private func unassignedTextureRow(_ title: String) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.primary)
+                Text("avatar")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            WadeSwitch(isOn: .constant(false), accent: wadeAccent, label: title)
+                .disabled(true)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 66)
+        .background { PrivateChamferedCard(cut: 22).fill(.ultraThinMaterial) }
+        .background { PrivateChamferedCard(cut: 22).fill(LinearGradient(colors: [wadeAccent.opacity(0.15), Color.white.opacity(0.035), wadeAccent.opacity(0.07)], startPoint: .topLeading, endPoint: .bottomTrailing)) }
+        .clipShape(PrivateChamferedCard(cut: 22))
+        .overlay(PrivateChamferedCard(cut: 22).stroke(LinearGradient(colors: [Color.white.opacity(0.30), wadeAccent.opacity(0.22), Color.white.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+        .overlay(alignment: .top) {
+            PrivateChamferedCard(cut: 22).fill(LinearGradient(colors: [Color.white.opacity(0.10), .clear], startPoint: .top, endPoint: .center))
+                .allowsHitTesting(false)
+        }
+        .shadow(color: .black.opacity(0.035), radius: 7, y: 2)
+    }
+
     @ViewBuilder
     private func itemRow(_ item: PatchLibraryItem) -> some View {
         HStack(spacing: 12) {
@@ -170,13 +304,15 @@ struct PatchProjectsView: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(2)
+                    .minimumScaleFactor(0.82)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(partidasOnly ? "Patch" : wadePatchDetail(item))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
             WadeSwitch(isOn: Binding(
-                get: { pendingPatchStates[item.id] ?? (DevicePatchService.latestReceipt(projectID: item.id) != nil) },
+                get: { DevicePatchService.latestReceipt(projectID: item.id) != nil },
                 set: { setPatchActive($0, for: item) }
             ), accent: wadeAccent, label: item.displayName)
             .disabled(item.isLocked || workingPatchIDs.contains(item.id) || store.isBusy)
@@ -184,17 +320,28 @@ struct PatchProjectsView: View {
             if workingPatchIDs.contains(item.id) {
                 VStack(spacing: 2) {
                     ProgressView().controlSize(.small)
-                    Text("Procesando…").font(.caption2)
+                    Text("Processing…").font(.caption2)
                 }
             }
         }
         .padding(.horizontal, 18)
         .frame(maxWidth: .infinity)
         .frame(minHeight: 82)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.primary.opacity(0.06), lineWidth: 1))
-        .shadow(color: .black.opacity(0.045), radius: 8, y: 3)
-        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background { PrivateChamferedCard(cut: 24).fill(.ultraThinMaterial) }
+        .background { PrivateChamferedCard(cut: 24).fill(LinearGradient(colors: [wadeAccent.opacity(0.22), Color.white.opacity(0.055), wadeAccent.opacity(0.11)], startPoint: .topLeading, endPoint: .bottomTrailing)) }
+        .clipShape(PrivateChamferedCard(cut: 24))
+        .overlay {
+            PrivateChamferedCard(cut: 24)
+                .stroke(LinearGradient(colors: [Color.white.opacity(0.32), wadeAccent.opacity(0.24), Color.white.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+        }
+        .overlay(alignment: .top) {
+            PrivateChamferedCard(cut: 24)
+                .fill(LinearGradient(colors: [Color.white.opacity(0.11), .clear], startPoint: .top, endPoint: .center))
+                .allowsHitTesting(false)
+        }
+        .shadow(color: wadeAccent.opacity(0.14), radius: 14, y: 6)
+        .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
+        .contentShape(PrivateChamferedCard(cut: 24))
     }
 
     private func setPatchActive(_ shouldActivate: Bool, for item: PatchLibraryItem) {
@@ -223,8 +370,8 @@ struct PatchProjectsView: View {
                     workingPatchIDs.remove(item.id)
                     pendingPatchStates.removeValue(forKey: item.id)
                     patchResult = PatchResult(
-                        title: shouldActivate ? "Aplicado con éxito" : "Desactivado con éxito",
-                        message: "\(item.displayName) se ha \(shouldActivate ? "aplicado" : "desactivado").",
+                        title: shouldActivate ? "PATCH ACTIVATED SUCCESSFULLY" : "PATCH DEACTIVATED SUCCESSFULLY",
+                        message: shouldActivate ? "\(item.displayName) was applied successfully." : "\(item.displayName) was removed successfully.",
                         success: true
                     )
                 }
@@ -237,9 +384,9 @@ struct PatchProjectsView: View {
                         language.text(error.localizationKey, $0)
                     } ?? language.text(error.localizationKey)
                     let message = shouldActivate
-                        ? "El patch no se pudo aplicar correctamente (\(reason))"
-                        : "El patch no se pudo desactivar correctamente (\(reason))"
-                    patchResult = PatchResult(title: "No se pudo completar", message: message, success: false)
+                        ? "The patch could not be applied (\(reason))"
+                        : "The patch could not be removed (\(reason))"
+                    patchResult = PatchResult(title: "OPERATION FAILED", message: message, success: false)
                 }
             } catch {
                 await MainActor.run {
@@ -248,9 +395,9 @@ struct PatchProjectsView: View {
                     pendingPatchStates.removeValue(forKey: item.id)
                     let reason = error.localizedDescription
                     let message = shouldActivate
-                        ? "El patch no se pudo aplicar correctamente (\(reason))"
-                        : "El patch no se pudo desactivar correctamente (\(reason))"
-                    patchResult = PatchResult(title: "No se pudo completar", message: message, success: false)
+                        ? "The patch could not be applied (\(reason))"
+                        : "The patch could not be removed (\(reason))"
+                    patchResult = PatchResult(title: "OPERATION FAILED", message: message, success: false)
                 }
             }
         }
@@ -276,7 +423,7 @@ struct PatchProjectsView: View {
                 .foregroundStyle(AppTheme.accent)
             Text("No hay patches instalados")
                 .font(.headline)
-            Text("Los patches disponibles aparecerán aquí.")
+            Text("Available patches will appear here.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

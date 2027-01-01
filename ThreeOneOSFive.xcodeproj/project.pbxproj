@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		3105P101 /* Evergarden1Banner.gif in Resources */ = {isa = PBXBuildFile; fileRef = 3105P001; };
+		3105P102 /* Evergarden2Banner.gif in Resources */ = {isa = PBXBuildFile; fileRef = 3105P002; };
+		3105P103 /* DopeBlackBanner.gif in Resources */ = {isa = PBXBuildFile; fileRef = 3105P003; };
+		3105P104 /* DopeWhiteBanner.gif in Resources */ = {isa = PBXBuildFile; fileRef = 3105P004; };
+		3105P105 /* EyesBanner.gif in Resources */ = {isa = PBXBuildFile; fileRef = 3105P005; };
+
 		3105A200 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A020; };
 		3105A201 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A021; };
 		3105A203 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A023; };
@@ -74,6 +80,12 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		3105P001 /* Evergarden1Banner.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = Evergarden1Banner.gif; sourceTree = "<group>"; };
+		3105P002 /* Evergarden2Banner.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = Evergarden2Banner.gif; sourceTree = "<group>"; };
+		3105P003 /* DopeBlackBanner.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = DopeBlackBanner.gif; sourceTree = "<group>"; };
+		3105P004 /* DopeWhiteBanner.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = DopeWhiteBanner.gif; sourceTree = "<group>"; };
+		3105P005 /* EyesBanner.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = EyesBanner.gif; sourceTree = "<group>"; };
+
 		3105K100 /* HellsLicenseGateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HellsLicenseGateView.swift; sourceTree = "<group>"; };
 		3105K101 /* HellsLicenseStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HellsLicenseStore.swift; sourceTree = "<group>"; };
 		3105A010 /* 3105.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "3105.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -191,6 +203,11 @@
 				3105A120 /* Localizable.strings */,
 				3105A031 /* Assets.xcassets */,
 				3105L100 /* BundledPatches */,
+				3105P001 /* Evergarden1Banner.gif */,
+				3105P002 /* Evergarden2Banner.gif */,
+				3105P003 /* DopeBlackBanner.gif */,
+				3105P004 /* DopeWhiteBanner.gif */,
+				3105P005 /* EyesBanner.gif */,
 			);
 			path = ThreeOneOSFive;
 			sourceTree = "<group>";
@@ -361,6 +378,11 @@
 				3105A211,
 				3105A228,
 				3105L200 /* BundledPatches in Resources */,
+				3105P101 /* Evergarden1Banner.gif in Resources */,
+				3105P102 /* Evergarden2Banner.gif in Resources */,
+				3105P103 /* DopeBlackBanner.gif in Resources */,
+				3105P104 /* DopeWhiteBanner.gif in Resources */,
+				3105P105 /* EyesBanner.gif in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -452,8 +474,8 @@
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ThreeOneOSFive/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Private;
-				INFOPLIST_KEY_CFBundleName = Private;
+				INFOPLIST_KEY_CFBundleDisplayName = PRIVATE;
+				INFOPLIST_KEY_CFBundleName = PRIVATE;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -487,8 +509,8 @@
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ThreeOneOSFive/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Private;
-				INFOPLIST_KEY_CFBundleName = Private;
+				INFOPLIST_KEY_CFBundleDisplayName = PRIVATE;
+				INFOPLIST_KEY_CFBundleName = PRIVATE;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

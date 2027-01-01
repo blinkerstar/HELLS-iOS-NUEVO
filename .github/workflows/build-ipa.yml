@@ -1,4 +1,4 @@
-name: Build CARTIER IPA
+name: Build PRIVATE IPA
 
 on:
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
           xcodebuild -version
           xcode-select -p
 
-      - name: Build CARTIER archive
+      - name: Build PRIVATE archive
         run: |
           set -e
           xcodebuild archive \
@@ -43,12 +43,12 @@ jobs:
           mkdir -p build/Payload
           cp -R "$APP_PATH" build/Payload/
           cd build
-          zip -qry CARTIER.ipa Payload
-          test -f CARTIER.ipa
+          zip -qry PRIVATE.ipa Payload
+          test -f PRIVATE.ipa
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: CARTIER-IPA
-          path: build/CARTIER.ipa
+          name: PRIVATE-IPA
+          path: build/PRIVATE.ipa
           if-no-files-found: error

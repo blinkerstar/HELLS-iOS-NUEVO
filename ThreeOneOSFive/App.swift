@@ -7,7 +7,6 @@ struct ThreeOneOSFiveApp: App {
     @StateObject private var licenseManager = HellsLicenseManager()
     @StateObject private var patchDraftCoordinator = PatchDraftCoordinator()
     @StateObject private var fileOperationCoordinator = FileOperationCoordinator()
-    @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
     @AppStorage("CARTIER.appearance.dark") private var isDarkAppearance = true
     @State private var showOnboarding = false
     @State private var showAttribution = false
@@ -16,12 +15,10 @@ struct ThreeOneOSFiveApp: App {
 
     init() {
         setupLogCapture()
-        log("app: CARTIER launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
+        log("app: PRIVATE launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
     }
 
-    private var language: AppLanguage {
-        AppLanguage(rawValue: languageCode) ?? .english
-    }
+    private var language: AppLanguage { .english }
 
     private func checkForUpdate() {
         Task {

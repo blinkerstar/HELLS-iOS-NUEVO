@@ -4,7 +4,6 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appLanguage) private var language
     @EnvironmentObject private var appState: AppState
-    @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
 
     var body: some View {
         NavigationStack {
@@ -14,7 +13,7 @@ struct SettingsView: View {
                         AppLogo()
 
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("WADE").font(.headline)
+                            Text("PRIVATE").font(.headline)
                             Text(language.text("common.version", appVersion))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
@@ -23,16 +22,6 @@ struct SettingsView: View {
                     .padding(.vertical, 4)
                 }
                 .listSectionSeparator(.hidden)
-
-                Section(language.text("settings.language")) {
-                    Picker(language.text("settings.language"), selection: $languageCode) {
-                        ForEach(AppLanguage.allCases) { option in
-                            Text(option.displayName).tag(option.rawValue)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                }
 
                 Section(language.text("common.device")) {
                     LabeledContent(language.text("dashboard.hardware_model"), value: AppInfo.displayMachineName)
@@ -68,12 +57,12 @@ struct SettingsView: View {
                 Section(language.text("settings.social_media")) {
                     creditsRow(
                         name: "Telegram",
-                        role: "Official WADE Telegram",
+                        role: "Official PRIVATE Telegram",
                         url: "https://t.me/c4rtierOfc"
                     )
                     creditsRow(
                         name: "Discord",
-                        role: "Official WADE Discord",
+                        role: "Official PRIVATE Discord",
                         url: "https://discord.gg/c4rtier"
                     )
                 }

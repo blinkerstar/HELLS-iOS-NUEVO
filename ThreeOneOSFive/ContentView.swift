@@ -1,24 +1,39 @@
 import SwiftUI
 import UIKit
 import PhotosUI
+import ImageIO
 
 struct ContentView: View {
     @EnvironmentObject private var patchDraftCoordinator: PatchDraftCoordinator
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var licenseManager: HellsLicenseManager
     @State private var selectedCategory = 0
+    @Namespace private var categoryBubbleAnimation
+    @State private var categoriesVisible = true
+    @State private var categoryHideTask: Task<Void, Never>?
     @AppStorage("WADE.ui.accent") private var accentIndex = 0
     @State private var showPalette = false
+    @State private var showBannerPicker = false
+    @AppStorage("PRIVATE.banner.selected") private var selectedBanner = "Money - banner"
     private var accent: Color { WadePalette.colors[WadePalette.colors.indices.contains(accentIndex) ? accentIndex : 0].color }
+    private var selectedBannerGIFName: String {
+        switch selectedBanner {
+        case "Private - banner": return "Evergarden2Banner"
+        case "Naruto - black": return "DopeBlackBanner"
+        case "Why - white": return "DopeWhiteBanner"
+        case "Brigs - banner": return "EyesBanner"
+        default: return "Evergarden1Banner"
+        }
+    }
     @State private var filesSession = FilesTabSession()
     @AppStorage(FeatureVisibility.cleanerStorageKey) private var cleanerEnabled = true
     @AppStorage(FeatureVisibility.wallpapersStorageKey) private var wallpapersEnabled = true
     @AppStorage("CARTIER.appearance.dark") private var isDarkAppearance = true
-    @AppStorage("CARTIER.profile.name") private var profileName = "Usuario"
     @AppStorage("CARTIER.profile.photo") private var profilePhotoBase64 = ""
     @State private var selectedProfilePhoto: PhotosPickerItem?
     @State private var profileImage: UIImage?
     @State private var showLicenseKey = false
+    @State private var selectedGame = "Free Fire"
     @State private var hologramToast: String?
 
     var body: some View {
@@ -28,28 +43,58 @@ struct ContentView: View {
                 switch selectedCategory {
                 case 0: functionsView
                 case 1: partidasView
+                case 2: bypassView
                 default: configuracionView
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             bottomNavigation
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background {
+            ZStack {
+                Color(red: 0.012, green: 0.016, blue: 0.035)
+                LinearGradient(colors: [accent.opacity(0.18), .clear, accent.opacity(0.075)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+            }.ignoresSafeArea()
+        }
+        .overlay {
+            accent.opacity(isDarkAppearance ? 0.035 : 0.022)
+                .blendMode(.softLight)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+        }
         .preferredColorScheme(isDarkAppearance ? .dark : .light)
         .tint(accent)
         .sheet(isPresented: $showPalette) { paletteSheet }
+        .sheet(isPresented: $showBannerPicker) { bannerPickerSheet }
         .onChange(of: patchDraftCoordinator.request?.id) { id in
             if id != nil { selectedCategory = 0 }
         }
         .onChange(of: patchDraftCoordinator.importRequest?.id) { id in
-            if id != nil { selectedCategory = 0 }
+            if id != nil { selectedCategory = 0; scheduleCategoryAutoHide() }
+        }
+        .onAppear { scheduleCategoryAutoHide() }
+        .onChange(of: selectedCategory) { _ in scheduleCategoryAutoHide() }
+        .simultaneousGesture(TapGesture().onEnded { scheduleCategoryAutoHide() })
+        .simultaneousGesture(DragGesture(minimumDistance: 8).onEnded { _ in scheduleCategoryAutoHide() })
+        .onDisappear { categoryHideTask?.cancel() }
+    }
+
+    @MainActor
+    private func scheduleCategoryAutoHide() {
+        categoryHideTask?.cancel()
+        guard categoriesVisible else { return }
+        categoryHideTask = Task {
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) {
+                categoriesVisible = false
+            }
         }
     }
 
     private var functionsView: some View {
-        PatchProjectsView(footer: AnyView(
-            PatchProjectsView(salasOnly: true)
-        ))
+        PatchProjectsView()
         .overlay(alignment: .top) {
             if let hologramToast {
                 Text(hologramToast)
@@ -91,59 +136,123 @@ struct ContentView: View {
                 }
                 .padding(20)
             }
-            .navigationTitle("Color de interfaz")
+            .navigationTitle("Interface Color")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Listo") { showPalette = false }
+                    Button("Done") { showPalette = false }
                 }
             }
         }
     }
 
-    private var brandHeader: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 25, style: .continuous).fill(Color.black)
-            VStack(spacing: 5) {
-                Text("WADE")
-                    .font(.system(size: 35, weight: .black, design: .serif))
-                    .tracking(5)
-                    .foregroundStyle(.white)
-                Text("PRIVATE")
-                    .font(.system(size: 9, weight: .semibold, design: .rounded))
-                    .tracking(3.5)
-                    .foregroundStyle(.white.opacity(0.68))
+    private var bannerPickerSheet: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Choose the banner displayed at the top of the home screen.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                ForEach(["Money - banner", "Private - banner", "Naruto - black", "Why - white", "Brigs - banner"], id: \.self) { name in
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            selectedBanner = name
+                        }
+                        showBannerPicker = false
+                    } label: {
+                        HStack(spacing: 12) {
+                            AnimatedGIFBanner(name: bannerGIFName(for: name))
+                                .frame(width: 96, height: 54)
+                                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            Text(name)
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(.primary)
+                            Spacer(minLength: 4)
+                            if selectedBanner == name {
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(accent)
+                            }
+                        }
+                        .padding(10)
+                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 13))
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer(minLength: 0)
             }
-            .padding(.vertical, 26)
+            .padding(18)
+            .navigationTitle("Home Banner")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showBannerPicker = false } } }
         }
-        .frame(height: 112)
-        .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).stroke(accent.opacity(0.65), lineWidth: 1))
-        .padding(.horizontal, 18)
-        .padding(.top, 8)
-        .padding(.bottom, 14)
-        .shadow(color: .black.opacity(0.12), radius: 12, y: 5)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("WADE PRIVATE")
+        .presentationDetents([.medium, .large])
+    }
+
+    private func bannerGIFName(for selection: String) -> String {
+        switch selection {
+        case "Private - banner": return "Evergarden2Banner"
+        case "Naruto - black": return "DopeBlackBanner"
+        case "Why - white": return "DopeWhiteBanner"
+        case "Brigs - banner": return "EyesBanner"
+        default: return "Evergarden1Banner"
+        }
+    }
+
+    private var brandHeader: some View {
+        AnimatedGIFBanner(name: selectedBannerGIFName)
+            .frame(maxWidth: .infinity)
+            .aspectRatio(2.13, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
+            .padding(.horizontal, 14)
+            .padding(.top, 5)
+            .padding(.bottom, 5)
+            .accessibilityLabel("PRIVATE")
     }
 
     private var bottomNavigation: some View {
-        HStack(spacing: 5) {
-            categoryButton(title: "Funciones", symbol: "square.grid.2x2.fill", index: 0)
-            categoryButton(title: "Partidas", symbol: "gamecontroller.fill", index: 1)
-            categoryButton(title: "Configuración", symbol: "person.crop.circle.fill", index: 2)
+        VStack(spacing: 2) {
+            if categoriesVisible {
+                HStack(spacing: 5) {
+                    categoryButton(title: "Functions", symbol: "square.grid.2x2.fill", index: 0)
+                    categoryButton(title: "Games", symbol: "gamecontroller.fill", index: 1)
+                    categoryButton(title: "Bypass", symbol: "eye.slash.fill", index: 2)
+                    categoryButton(title: "Info", symbol: "info.circle.fill", index: 3)
+                }
+                .padding(5)
+                .background { Capsule().fill(.ultraThinMaterial) }
+                .background { Capsule().fill(LinearGradient(colors: [accent.opacity(0.22), Color.white.opacity(0.045), accent.opacity(0.13)], startPoint: .topLeading, endPoint: .bottomTrailing)) }
+                .overlay(Capsule().stroke(LinearGradient(colors: [Color.white.opacity(0.42), accent.opacity(0.30), Color.white.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+                .shadow(color: accent.opacity(0.16), radius: 18, y: 7)
+                .shadow(color: .black.opacity(0.22), radius: 14, y: 6)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+
+            Button {
+                withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+                    categoriesVisible.toggle()
+                }
+                scheduleCategoryAutoHide()
+            } label: {
+                VStack(spacing: -5) {
+                    Image(systemName: "chevron.up")
+                    Image(systemName: "chevron.up")
+                }
+                .font(.system(size: 11, weight: .bold))
+                .rotationEffect(.degrees(categoriesVisible ? 180 : 0))
+                    .foregroundStyle(.white.opacity(0.82))
+                    .frame(width: 34, height: 17)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(categoriesVisible ? "Hide categories" : "Show categories")
         }
-        .padding(6)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().stroke(Color.primary.opacity(0.12), lineWidth: 1))
-        .shadow(color: .black.opacity(0.12), radius: 15, y: 6)
-        .padding(.horizontal, 18)
-        .padding(.top, 9)
-        .padding(.bottom, 8)
-        .background(Color(uiColor: .systemGroupedBackground))
+        .padding(.horizontal, 22)
+        .padding(.top, 5)
+        .padding(.bottom, 3)
+        .animation(.spring(response: 0.38, dampingFraction: 0.82), value: categoriesVisible)
     }
 
     private func categoryButton(title: String, symbol: String, index: Int) -> some View {
         Button {
             withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { selectedCategory = index }
+            scheduleCategoryAutoHide()
         } label: {
             VStack(spacing: 6) {
                 Image(systemName: symbol).font(.system(size: 18, weight: .semibold))
@@ -154,9 +263,18 @@ struct ContentView: View {
             .frame(height: 60)
             .background {
                 if selectedCategory == index {
-                    Capsule().fill(accent.opacity(0.16))
-                        .overlay(Capsule().stroke(accent.opacity(0.5), lineWidth: 1))
-                        .shadow(color: .black.opacity(0.08), radius: 5, y: 2)
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [accent.opacity(0.58), accent.opacity(0.24), accent.opacity(0.42)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .overlay(Capsule().stroke(Color.white.opacity(0.48), lineWidth: 1))
+                        .shadow(color: accent.opacity(0.52), radius: 13, y: 3)
+                        .matchedGeometryEffect(id: "private.category.bubble", in: categoryBubbleAnimation)
                 }
             }
             .contentShape(Capsule())
@@ -167,6 +285,21 @@ struct ContentView: View {
 
     private var partidasView: some View {
         ScrollView { PatchProjectsView(partidasOnly: true) }
+    }
+
+    private var bypassView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("BYPASS")
+                    .font(.system(size: 25, weight: .black, design: .rounded))
+                    .padding(.top, 8)
+                visualOption("Clear analysis and improvements", detail: "Bypass")
+                visualOption("Clear sysdiagnose", detail: "Bypass")
+            }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 24)
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
     }
 
     private func showHologramToast(_ message: String) {
@@ -193,15 +326,17 @@ struct ContentView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 18)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 23, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 23, style: .continuous).stroke(Color.primary.opacity(0.06), lineWidth: 1))
-        .shadow(color: .black.opacity(0.055), radius: 11, y: 5)
+        .background { PrivateChamferedCard(cut: 22).fill(.ultraThinMaterial) }
+        .background { PrivateChamferedCard(cut: 22).fill(LinearGradient(colors: [accent.opacity(0.20), Color.white.opacity(0.055), accent.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing)) }
+        .clipShape(PrivateChamferedCard(cut: 22))
+        .overlay(PrivateChamferedCard(cut: 22).stroke(Color.white.opacity(0.24), lineWidth: 1))
+        .shadow(color: accent.opacity(0.12), radius: 12, y: 5)
     }
 
     private var configuracionView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("CONFIGURACIÓN")
+                Text("INFO")
                     .font(.system(size: 24, weight: .black, design: .rounded))
                     .padding(.top, 8)
 
@@ -224,10 +359,8 @@ struct ContentView: View {
                         .clipShape(Circle())
                     }
                     VStack(alignment: .leading, spacing: 5) {
-                        TextField("Nombre", text: $profileName)
-                            .font(.system(size: 17, weight: .semibold))
-                            .textInputAutocapitalization(.words)
-                        Text(licenseManager.expiresAt.map { $0.formatted(date: .numeric, time: .shortened) } ?? "Licencia permanente")
+                        Text("PRIVATE").font(.system(size: 17, weight: .semibold))
+                        Text(licenseManager.expiresAt.map { $0.formatted(date: .numeric, time: .shortened) } ?? "Lifetime license")
                             .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
                         TimelineView(.periodic(from: .now, by: 1)) { context in
                             Text(licenseManager.expiresAt.map { remainingTime(until: $0, now: context.date) } ?? "Licencia activa")
@@ -235,35 +368,42 @@ struct ContentView: View {
                             .font(.system(size: 20, weight: .bold, design: .rounded))
                     }
                     Spacer(minLength: 0)
-                    Button { isDarkAppearance.toggle() } label: {
-                        Image(systemName: isDarkAppearance ? "moon.fill" : "sun.max.fill")
-                            .font(.system(size: 19, weight: .semibold))
-                            .frame(width: 46, height: 46)
-                            .background(Color.primary.opacity(0.07), in: Circle())
+                    HStack(spacing: 8) {
+                        Button { showPalette = true } label: {
+                            Image(systemName: "paintpalette.fill")
+                                .font(.system(size: 15, weight: .semibold))
+                                .frame(width: 38, height: 38)
+                                .background(accent.opacity(0.22), in: Circle())
+                                .overlay(Circle().stroke(Color.white.opacity(0.22), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Choose color theme")
+                        Button { showBannerPicker = true } label: {
+                            Image(systemName: "photo.fill")
+                                .font(.system(size: 15, weight: .semibold))
+                                .frame(width: 38, height: 38)
+                                .background(accent.opacity(0.16), in: Circle())
+                                .overlay(Circle().stroke(Color.white.opacity(0.22), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Choose banner")
                     }
-                    .buttonStyle(.plain)
                 }
                 .padding(16)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 23, style: .continuous))
+                .background { PrivateChamferedCard(cut: 22).fill(.ultraThinMaterial) }
+                .background { PrivateChamferedCard(cut: 22).fill(accent.opacity(0.14)) }
+                .clipShape(PrivateChamferedCard(cut: 22))
+                .overlay(PrivateChamferedCard(cut: 22).stroke(Color.white.opacity(0.22), lineWidth: 1))
 
-                Button("Guardar perfil") {
-                    // El nombre y la foto se guardan automáticamente en AppStorage.
-                    profileName = profileName.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if profileName.isEmpty { profileName = "Usuario" }
-                }
-                .font(.system(size: 15, weight: .semibold))
-                .frame(maxWidth: .infinity).padding(.vertical, 12)
-                .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
-
-                infoCard(title: "Estado de la cuenta", rows: [("checkmark.circle.fill", "Estado", licenseManager.isLicensed ? "Activo" : "Inactivo")])
+                infoCard(title: "ACCOUNT STATUS", rows: [("checkmark.circle.fill", "Status", licenseManager.isLicensed ? "Active" : "Inactive")])
 
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("LICENCIA").font(.system(size: 13, weight: .bold, design: .rounded)).tracking(2)
+                    Text("LICENSE").font(.system(size: 13, weight: .bold, design: .rounded)).tracking(2)
                     HStack(spacing: 12) {
                         Image(systemName: "key.fill").foregroundStyle(.secondary).frame(width: 22)
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Key").font(.system(size: 13)).foregroundStyle(.secondary)
-                            Text(licenseManager.storedLicenseKey.map { showLicenseKey ? $0 : String(repeating: "•", count: max(10, min($0.count, 24))) } ?? "No disponible")
+                            Text(licenseManager.storedLicenseKey.map { showLicenseKey ? $0 : String(repeating: "•", count: max(10, min($0.count, 24))) } ?? "Unavailable")
                                 .font(.system(size: 16, weight: .semibold, design: .rounded).monospaced())
                                 .lineLimit(1).minimumScaleFactor(0.65)
                         }
@@ -274,25 +414,40 @@ struct ContentView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    licenseInfoRow("calendar", "Validez", licenseManager.expiresAt?.formatted(date: .numeric, time: .standard) ?? "Permanente")
+                    licenseInfoRow("calendar", "Valid until", licenseManager.expiresAt?.formatted(date: .numeric, time: .standard) ?? "Lifetime")
                     TimelineView(.periodic(from: .now, by: 1)) { context in
-                        licenseInfoRow("clock.fill", "Tiempo restante", licenseManager.expiresAt.map { remainingTime(until: $0, now: context.date) } ?? "Permanente")
+                        licenseInfoRow("clock.fill", "Time remaining", licenseManager.expiresAt.map { remainingTime(until: $0, now: context.date) } ?? "Lifetime")
                     }
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 23, style: .continuous))
 
-                infoCard(title: "DISPOSITIVO", rows: [
-                    ("iphone", "Modelo", AppInfo.displayMachineName),
+                infoCard(title: "DEVICE", rows: [
+                    ("iphone", "Model", AppInfo.displayMachineName),
                     ("gearshape.fill", "iOS", "\(AppInfo.osVersion) (\(AppInfo.osBuild))"),
-                    ("checkmark.circle.fill", "Compatibilidad", appState.isSupported ? "Compatible" : "No compatible")
+                    ("checkmark.circle.fill", "Compatibility", appState.isSupported ? "Compatible" : "Not compatible")
                 ])
+
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text("GAME").font(.system(size: 13, weight: .bold, design: .rounded)).tracking(2)
+                        Spacer()
+                        Text("\(selectedGame)" ).font(.system(size: 12, weight: .semibold)).foregroundStyle(accent)
+                    }
+                    HStack(spacing: 10) {
+                        gameChoice("Free Fire")
+                        gameChoice("Free Fire MAX")
+                    }
+                    Text("Select a game").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                }
+                .padding(16)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
 
                 Button {
                     UIPasteboard.general.string = licenseManager.storedLicenseKey
                 } label: {
-                    Label("Copiar key", systemImage: "doc.on.doc")
+                    Label("Copy key", systemImage: "doc.on.doc")
                         .font(.system(size: 17, weight: .semibold))
                         .frame(maxWidth: .infinity).padding(.vertical, 17)
                         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
@@ -305,31 +460,14 @@ struct ContentView: View {
                         UIApplication.shared.open(url)
                     }
                 } label: {
-                    Label("Tienda oficial", systemImage: "cart.fill")
+                    Label("Official store", systemImage: "cart.fill")
                         .font(.system(size: 17, weight: .semibold))
                         .frame(maxWidth: .infinity).padding(.vertical, 17)
                         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
                 }
                 .buttonStyle(.plain)
 
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("PREFERENCIAS").font(.system(size: 13, weight: .bold, design: .rounded)).tracking(2)
-                    Toggle("Apariencia oscura", isOn: $isDarkAppearance)
-                    Button { showPalette = true } label: {
-                        HStack {
-                            Image(systemName: "paintpalette")
-                            Text("Cambiar color")
-                            Spacer()
-                            Circle().fill(accent).frame(width: 24, height: 24)
-                            Image(systemName: "chevron.right")
-                        }
-                        .foregroundStyle(.primary)
-                        .padding(.vertical, 10)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(16)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 24)
@@ -346,6 +484,18 @@ struct ContentView: View {
                 }
             }
         }
+    }
+
+    private func gameChoice(_ title: String) -> some View {
+        Button { selectedGame = title } label: {
+            Text(title)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(selectedGame == title ? .white : .primary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .background(selectedGame == title ? accent : Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     private func licenseInfoRow(_ symbol: String, _ title: String, _ value: String) -> some View {
@@ -375,9 +525,11 @@ struct ContentView: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 23, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 23).stroke(Color.primary.opacity(0.06), lineWidth: 1))
-        .shadow(color: .black.opacity(0.05), radius: 10, y: 4)
+        .background { PrivateChamferedCard(cut: 22).fill(.ultraThinMaterial) }
+        .background { PrivateChamferedCard(cut: 22).fill(accent.opacity(0.14)) }
+        .clipShape(PrivateChamferedCard(cut: 22))
+        .overlay(PrivateChamferedCard(cut: 22).stroke(Color.white.opacity(0.22), lineWidth: 1))
+        .shadow(color: accent.opacity(0.10), radius: 10, y: 4)
     }
 
     private func remainingTime(until date: Date, now: Date) -> String {
@@ -482,14 +634,64 @@ private struct BundledHologramRow: View {
 
 enum WadePalette {
     static let colors: [(name: String, color: Color)] = [
-        ("Blanco", .white), ("Negro", .black), ("Gris", .gray), ("Rojo", .red), ("Azul", .blue), ("Verde", .green),
-        ("Morado", .purple), ("Naranja", .orange), ("Rosa", .pink), ("Amarillo", .yellow),
-        ("Cian", .cyan), ("Turquesa", .teal),
-        ("Granate", Color(red: 0.55, green: 0.08, blue: 0.12)),
-        ("Azul marino", Color(red: 0.12, green: 0.23, blue: 0.48)),
-        ("Lavanda", Color(red: 0.65, green: 0.53, blue: 0.85)),
-        ("Esmeralda", Color(red: 0.0, green: 0.55, blue: 0.35)),
+        ("White", .white), ("Black", .black), ("Gray", .gray), ("Red", .red), ("Blue", .blue), ("Green", .green),
+        ("Purple", .purple), ("Orange", .orange), ("Pink", .pink), ("Yellow", .yellow),
+        ("Cyan", .cyan), ("Turquoise", .teal),
+        ("Burgundy", Color(red: 0.55, green: 0.08, blue: 0.12)),
+        ("Navy", Color(red: 0.12, green: 0.23, blue: 0.48)),
+        ("Lavender", Color(red: 0.65, green: 0.53, blue: 0.85)),
+        ("Emerald", Color(red: 0.0, green: 0.55, blue: 0.35)),
         ("Coral", Color(red: 0.98, green: 0.38, blue: 0.34)),
-        ("Dorado", Color(red: 0.76, green: 0.58, blue: 0.16))
+        ("Gold", Color(red: 0.76, green: 0.58, blue: 0.16))
     ]
+}
+
+
+private struct AnimatedGIFBanner: UIViewRepresentable {
+    let name: String
+
+    func makeUIView(context: Context) -> UIImageView {
+        let imageView = UIImageView()
+        imageView.contentMode = .scaleAspectFill
+        imageView.clipsToBounds = true
+        imageView.accessibilityIdentifier = name
+        imageView.image = Self.loadAnimatedGIF(named: name)
+        return imageView
+    }
+
+    func updateUIView(_ imageView: UIImageView, context: Context) {
+        guard imageView.accessibilityIdentifier != name else { return }
+        imageView.accessibilityIdentifier = name
+        imageView.image = Self.loadAnimatedGIF(named: name)
+    }
+
+    private static func loadAnimatedGIF(named name: String) -> UIImage? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "gif"),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else {
+            return nil
+        }
+
+        let frameCount = CGImageSourceGetCount(source)
+        guard frameCount > 1 else {
+            guard let frame = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+            return UIImage(cgImage: frame)
+        }
+
+        var frames: [UIImage] = []
+        var totalDuration: TimeInterval = 0
+
+        for index in 0..<frameCount {
+            guard let cgImage = CGImageSourceCreateImageAtIndex(source, index, nil) else { continue }
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
+            let gifProperties = properties?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
+            let unclampedDelay = gifProperties?[kCGImagePropertyGIFUnclampedDelayTime] as? NSNumber
+            let clampedDelay = gifProperties?[kCGImagePropertyGIFDelayTime] as? NSNumber
+            let delay = max(0.02, unclampedDelay?.doubleValue ?? clampedDelay?.doubleValue ?? 0.1)
+            totalDuration += delay
+            frames.append(UIImage(cgImage: cgImage))
+        }
+
+        guard !frames.isEmpty else { return nil }
+        return UIImage.animatedImage(with: frames, duration: max(totalDuration, 0.1))
+    }
 }
