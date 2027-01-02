@@ -245,6 +245,10 @@ struct ContentView: View {
                 .accessibilityLabel("Show categories")
             }
         }
+        // The navigation host is deliberately transparent. The only visible
+        // surface is the floating Capsule above; the app's root canvas remains
+        // the sole background behind it.
+        .background(Color.clear)
         .padding(.horizontal, 22)
         .padding(.top, 5)
         .padding(.bottom, 3)
@@ -268,9 +272,35 @@ struct ContentView: View {
                     // The selection bubble is intentionally neutral and translucent.
                     // Theme changes affect the outer floating capsule, never this bubble.
                     Capsule()
-                        .fill(Color.white.opacity(0.10))
-                        .overlay(Capsule().stroke(Color.white.opacity(0.30), lineWidth: 1))
-                        .shadow(color: Color.black.opacity(0.10), radius: 5, y: 2)
+                        // A true glass bubble: blurred material is clipped to
+                        // the moving capsule, never painted as a panel behind
+                        // the navigation. It stays neutral when the theme changes.
+                        .fill(.ultraThinMaterial)
+                        .overlay {
+                            Capsule().fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(0.24),
+                                        Color.white.opacity(0.09),
+                                        Color.white.opacity(0.035)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                        }
+                        .overlay {
+                            Capsule().stroke(
+                                LinearGradient(
+                                    colors: [Color.white.opacity(0.62), Color.white.opacity(0.16)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 1
+                            )
+                        }
+                        .shadow(color: Color.white.opacity(0.13), radius: 7, y: -1)
+                        .shadow(color: Color.black.opacity(0.24), radius: 6, y: 3)
                         .matchedGeometryEffect(id: "private.category.bubble", in: categoryBubbleAnimation)
                 }
             }
