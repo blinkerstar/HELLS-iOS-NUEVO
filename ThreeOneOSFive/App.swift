@@ -10,7 +10,6 @@ struct ThreeOneOSFiveApp: App {
     @AppStorage("CARTIER.appearance.dark") private var isDarkAppearance = true
     @State private var showOnboarding = false
     @State private var showAttribution = false
-    @State private var updateOffer: AppUpdateChecker.Offer?
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -20,12 +19,6 @@ struct ThreeOneOSFiveApp: App {
 
     private var language: AppLanguage { .english }
 
-    private func checkForUpdate() {
-        Task {
-            guard let offer = await AppUpdateChecker.check() else { return }
-            await MainActor.run { updateOffer = offer }
-        }
-    }
 
     var body: some Scene {
         WindowGroup {
@@ -54,7 +47,6 @@ struct ThreeOneOSFiveApp: App {
                             showOnboarding = false
                         }
                         appState.detectSupport()
-                        checkForUpdate()
                     }
                     .environment(\.appLanguage, language)
                     .environment(\.locale, language.locale)
@@ -69,31 +61,17 @@ struct ThreeOneOSFiveApp: App {
             .sheet(isPresented: $showAttribution) {
                 DisplayAttributionSheet()
             }
-            .alert(item: $updateOffer) { offer in
-                Alert(
-                    title: Text(language.text("update.title")),
-                    message: Text(language.text("update.message", offer.version)),
-                    primaryButton: .default(Text(language.text("update.agree"))) {
-                        UIApplication.shared.open(offer.url)
-                    },
-                    secondaryButton: .cancel(Text(language.text("update.dismiss"))) {
-                        AppUpdateChecker.dismiss(version: offer.version)
-                    }
-                )
-            }
             .task {
                 await licenseManager.validateStoredLicense()
             }
             .onAppear {
                 if licenseManager.isLicensed && !showOnboarding {
                     appState.detectSupport()
-                    checkForUpdate()
                 }
             }
             .onChange(of: licenseManager.isLicensed) { licensed in
                 guard licensed, !showOnboarding else { return }
                 appState.detectSupport()
-                checkForUpdate()
             }
             .onChange(of: scenePhase, perform: { phase in
                 // Returning from the background preserves the current in-memory session.

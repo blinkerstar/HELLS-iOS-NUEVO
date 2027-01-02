@@ -11,6 +11,7 @@ struct ContentView: View {
     @Namespace private var categoryBubbleAnimation
     @State private var categoriesVisible = true
     @State private var categoryHideTask: Task<Void, Never>?
+    @State private var arrowFloatUp = false
     @AppStorage("WADE.ui.accent") private var accentIndex = 0
     @State private var showPalette = false
     @State private var showBannerPicker = false
@@ -67,8 +68,14 @@ struct ContentView: View {
         // Keep the original near-black app canvas continuous through the safe areas.
         // Accent colors remain on controls; they must not create a second panel behind navigation.
         .background {
-            Color(red: 0.012, green: 0.016, blue: 0.035)
-                .ignoresSafeArea()
+            Group {
+                if isDarkAppearance {
+                    Color(red: 0.012, green: 0.016, blue: 0.035)
+                } else {
+                    Color(uiColor: .systemGroupedBackground)
+                }
+            }
+            .ignoresSafeArea()
         }
         .preferredColorScheme(isDarkAppearance ? .dark : .light)
         .tint(accent)
@@ -250,11 +257,21 @@ struct ContentView: View {
                         Image(systemName: "chevron.up")
                     }
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.82))
+                    .foregroundStyle(isDarkAppearance ? Color.white.opacity(0.82) : Color.black.opacity(0.82))
                     .frame(width: 34, height: 17)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .offset(y: arrowFloatUp ? -3 : 3)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .onAppear {
+                    withAnimation(.easeInOut(duration: 1.15).repeatForever(autoreverses: true)) {
+                        arrowFloatUp = true
+                    }
+                }
+                .onDisappear {
+                    arrowFloatUp = false
+                }
                 .accessibilityLabel("Show categories")
             }
         }
@@ -461,7 +478,11 @@ struct ContentView: View {
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 23, style: .continuous))
+                .background { PrivateChamferedCard(cut: 22).fill(.ultraThinMaterial) }
+                .background { PrivateChamferedCard(cut: 22).fill(accent.opacity(0.14)) }
+                .clipShape(PrivateChamferedCard(cut: 22))
+                .overlay(PrivateChamferedCard(cut: 22).stroke(Color.white.opacity(0.22), lineWidth: 1))
+                .shadow(color: accent.opacity(0.10), radius: 10, y: 4)
 
                 infoCard(title: "DEVICE", rows: [
                     ("iphone", "Model", AppInfo.displayMachineName),
@@ -482,7 +503,11 @@ struct ContentView: View {
                     Text("Select a game").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                 }
                 .padding(16)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .background { PrivateChamferedCard(cut: 22).fill(.ultraThinMaterial) }
+                .background { PrivateChamferedCard(cut: 22).fill(accent.opacity(0.14)) }
+                .clipShape(PrivateChamferedCard(cut: 22))
+                .overlay(PrivateChamferedCard(cut: 22).stroke(Color.white.opacity(0.22), lineWidth: 1))
+                .shadow(color: accent.opacity(0.10), radius: 10, y: 4)
 
                 Button {
                     UIPasteboard.general.string = licenseManager.storedLicenseKey
@@ -490,20 +515,28 @@ struct ContentView: View {
                     Label("Copy key", systemImage: "doc.on.doc")
                         .font(.system(size: 17, weight: .semibold))
                         .frame(maxWidth: .infinity).padding(.vertical, 17)
-                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+                        .background { PrivateChamferedCard(cut: 22).fill(.ultraThinMaterial) }
+                        .background { PrivateChamferedCard(cut: 22).fill(accent.opacity(0.14)) }
+                        .clipShape(PrivateChamferedCard(cut: 22))
+                        .overlay(PrivateChamferedCard(cut: 22).stroke(Color.white.opacity(0.22), lineWidth: 1))
+                        .shadow(color: accent.opacity(0.10), radius: 10, y: 4)
                 }
                 .buttonStyle(.plain)
                 .disabled(licenseManager.storedLicenseKey == nil)
 
                 Button {
-                    if let url = URL(string: "https://t.me/c4rtierOfc") {
+                    if let url = URL(string: "https://discord.gg/privatev1") {
                         UIApplication.shared.open(url)
                     }
                 } label: {
                     Label("Official store", systemImage: "cart.fill")
                         .font(.system(size: 17, weight: .semibold))
                         .frame(maxWidth: .infinity).padding(.vertical, 17)
-                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+                        .background { PrivateChamferedCard(cut: 22).fill(.ultraThinMaterial) }
+                        .background { PrivateChamferedCard(cut: 22).fill(accent.opacity(0.14)) }
+                        .clipShape(PrivateChamferedCard(cut: 22))
+                        .overlay(PrivateChamferedCard(cut: 22).stroke(Color.white.opacity(0.22), lineWidth: 1))
+                        .shadow(color: accent.opacity(0.10), radius: 10, y: 4)
                 }
                 .buttonStyle(.plain)
 
@@ -530,10 +563,17 @@ struct ContentView: View {
         Button { selectedGame = title } label: {
             Text(title)
                 .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(selectedGame == title ? .white : .primary)
+                .foregroundStyle(selectedGame == title
+                    ? (isDarkAppearance ? Color.white : Color.black)
+                    : Color.primary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
-                .background(selectedGame == title ? accent : Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background {
+                    PrivateChamferedCard(cut: 10)
+                        .fill(selectedGame == title ? accent.opacity(0.72) : Color.white.opacity(0.06))
+                }
+                .overlay(PrivateChamferedCard(cut: 10).stroke(Color.white.opacity(selectedGame == title ? 0.35 : 0.14), lineWidth: 1))
+                .clipShape(PrivateChamferedCard(cut: 10))
         }
         .buttonStyle(.plain)
     }

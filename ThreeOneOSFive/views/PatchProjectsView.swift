@@ -15,6 +15,7 @@ struct PatchProjectsView: View {
     var header: AnyView? = nil
     var clearBackground = false
     @Environment(\.appLanguage) private var language
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var draftCoordinator: PatchDraftCoordinator
     @StateObject private var store = PatchProjectStore()
     @State private var showCreate = false
@@ -126,34 +127,38 @@ struct PatchProjectsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(clearBackground ? Color.clear : Color(uiColor: .systemGroupedBackground))
-        .fullScreenCover(item: $patchResult) { result in
-            ZStack {
-                Color.black.opacity(0.55).ignoresSafeArea()
-                VStack(spacing: 12) {
-                    Image(systemName: result.success ? "checkmark" : "xmark")
-                        .font(.system(size: 23, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 46, height: 46)
-                        .background(result.success ? wadeAccent : Color(red: 0.72, green: 0.12, blue: 0.16), in: Circle())
-                    Text(result.title).font(.headline)
-                    Text(result.message).font(.subheadline).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    Button {
-                        patchResult = nil
-                    } label: {
-                        Text("OK").font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .background(Color.primary.opacity(0.07), in: Capsule())
+        .overlay {
+            if let result = patchResult {
+                ZStack {
+                    VStack(spacing: 12) {
+                        Image(systemName: result.success ? "checkmark" : "xmark")
+                            .font(.system(size: 23, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 46, height: 46)
+                            .background(result.success ? wadeAccent : Color(red: 0.72, green: 0.12, blue: 0.16), in: Circle())
+                        Text(result.title).font(.headline)
+                        Text(result.message).font(.subheadline).foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                        Button {
+                            patchResult = nil
+                        } label: {
+                            Text("OK").font(.headline)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                                .background(Color.primary.opacity(0.07), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
+                    .padding(20)
+                    .frame(maxWidth: 320)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
+                    .padding(.horizontal, 24)
                 }
-                .padding(20)
-                .frame(maxWidth: 320)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
-                .padding(.horizontal, 24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.clear)
+                .ignoresSafeArea()
+                .zIndex(30)
             }
-            .wadeTransparentPresentation()
         }
         .overlay {
             if !workingPatchIDs.isEmpty {
@@ -220,7 +225,7 @@ struct PatchProjectsView: View {
                         } label: {
                             Text("HS")
                                 .font(.system(size: 10, weight: .heavy, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(colorScheme == .light ? Color.black : Color.white)
                                 .frame(width: 30, height: 30)
                                 .background(wadeAccent.opacity(0.9), in: Circle())
                                 .overlay(Circle().stroke(Color.white.opacity(0.25), lineWidth: 1))
@@ -531,6 +536,7 @@ private struct PatchProjectRow: View {
 
 private struct PatchUnlockView: View {
     @Environment(\.appLanguage) private var language
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var store: PatchProjectStore
     @State private var password = ""
@@ -577,6 +583,7 @@ private struct PatchUnlockView: View {
 
 private struct PatchProjectDetailView: View {
     @Environment(\.appLanguage) private var language
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var store: PatchProjectStore
     let projectID: UUID
     @State private var showEditor = false

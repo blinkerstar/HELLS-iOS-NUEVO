@@ -119,7 +119,7 @@ enum PatchProjectLibrary {
         }
         // Texture 5 uses the same bundled-package and receipt path as Partidas.
         var textureFiveItems: [PatchLibraryItem] = []
-        if let url = Bundle.main.url(forResource: "Ali\\u{301}en x.3105", withExtension: nil, subdirectory: "BundledPatches") {
+        if let url = Bundle.main.url(forResource: "Ali\u{301}en x.3105", withExtension: nil, subdirectory: "BundledPatches") {
             do {
                 let data = try readPackage(at: url)
                 let summary = try PatchPackageCodec.inspect(data)
