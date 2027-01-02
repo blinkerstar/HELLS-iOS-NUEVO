@@ -216,7 +216,8 @@ struct ContentView: View {
                     categoryButton(title: "Info", symbol: "info.circle.fill", index: 3)
                 }
                 .padding(5)
-                .background { Capsule().fill(.ultraThinMaterial) }
+                // The gradient is the capsule's only surface. Do not place a
+                // separate Material panel behind the floating navigation.
                 .background { Capsule().fill(LinearGradient(colors: [accent.opacity(0.22), Color.white.opacity(0.045), accent.opacity(0.13)], startPoint: .topLeading, endPoint: .bottomTrailing)) }
                 .overlay(Capsule().stroke(LinearGradient(colors: [Color.white.opacity(0.42), accent.opacity(0.30), Color.white.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
                 .shadow(color: accent.opacity(0.16), radius: 18, y: 7)
@@ -264,16 +265,12 @@ struct ContentView: View {
             .frame(height: 60)
             .background {
                 if selectedCategory == index {
+                    // The selection bubble is intentionally neutral and translucent.
+                    // Theme changes affect the outer floating capsule, never this bubble.
                     Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [accent.opacity(0.58), accent.opacity(0.24), accent.opacity(0.42)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .overlay(Capsule().stroke(Color.white.opacity(0.48), lineWidth: 1))
-                        .shadow(color: accent.opacity(0.52), radius: 13, y: 3)
+                        .fill(Color.white.opacity(0.10))
+                        .overlay(Capsule().stroke(Color.white.opacity(0.30), lineWidth: 1))
+                        .shadow(color: Color.black.opacity(0.10), radius: 5, y: 2)
                         .matchedGeometryEffect(id: "private.category.bubble", in: categoryBubbleAnimation)
                 }
             }

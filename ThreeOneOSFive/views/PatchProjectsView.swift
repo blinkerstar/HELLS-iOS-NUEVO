@@ -360,7 +360,8 @@ struct PatchProjectsView: View {
         }
         .padding(.horizontal, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(minHeight: 82)
+        // Match the 70pt Partidas patch rows while allowing taller text to grow.
+        .frame(minHeight: 70)
         .background { PrivateChamferedCard(cut: 24).fill(.ultraThinMaterial) }
         .background { PrivateChamferedCard(cut: 24).fill(LinearGradient(colors: [wadeAccent.opacity(0.22), Color.white.opacity(0.055), wadeAccent.opacity(0.11)], startPoint: .topLeading, endPoint: .bottomTrailing)) }
         .clipShape(PrivateChamferedCard(cut: 24))
