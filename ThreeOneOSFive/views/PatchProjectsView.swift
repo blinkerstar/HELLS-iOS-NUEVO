@@ -247,8 +247,21 @@ struct PatchProjectsView: View {
                                 .foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.top, 4)
-                            ForEach(["Texture 1", "Texture 2", "Texture 3", "Texture 4", "Texture 5"], id: \.self) { textureName in
-                                unassignedTextureRow(textureName)
+                            ForEach(["Instaplayer", "Mordecai", "Freestyle", "Insano"], id: \.self) { textureName in
+                                if let item = store.items.first(where: {
+                                    $0.packageURL.lastPathComponent == textureName + ".3105"
+                                }) {
+                                    itemRow(item)
+                                } else {
+                                    unassignedTextureRow(textureName)
+                                }
+                            }
+                            if let item = store.items.first(where: {
+                                $0.packageURL.lastPathComponent == "Ali\\u{301}en x.3105"
+                            }) {
+                                itemRow(item)
+                            } else {
+                                unassignedTextureRow("Texture 5")
                             }
                         }
                         ForEach(sectionItems) { item in

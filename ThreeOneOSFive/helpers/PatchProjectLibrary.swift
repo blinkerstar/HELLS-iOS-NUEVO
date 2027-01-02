@@ -9,6 +9,7 @@ struct PatchLibraryItem: Identifiable {
     var id: UUID { project?.id ?? summary.packageID }
     var isLocked: Bool { project == nil }
     var displayName: String {
+        if packageURL.lastPathComponent == "Ali\u{301}en x.3105" { return "Ali\u{301}en x" }
         let names = [
             "hs lados.3105": "hs lados",
             "hs alto v2.3105": "hs alto v2",
@@ -23,7 +24,11 @@ struct PatchLibraryItem: Identifiable {
             "Hs Magic.3105": "hs magic",
             "Hs Pecho.3105": "hs pecho",
             "Hs bajo-antena.3105": "hs bajo + antena",
-            "Hs pecho-antena.3105": "hs pecho + antena"
+            "Hs pecho-antena.3105": "hs pecho + antena",
+            "Instaplayer.3105": "Instaplayer",
+            "Mordecai.3105": "Mordecai",
+            "Freestyle.3105": "Freestyle",
+            "Insano.3105": "Insano"
         ]
         return names[packageURL.lastPathComponent] ?? project?.name ?? "Patch"
     }
@@ -68,7 +73,11 @@ enum PatchProjectLibrary {
             "Hs pecho-antena.3105",
             "hs lados.3105",
             "hs alto v2.3105",
-            "hs precaución.3105"
+            "hs precaución.3105",
+            "Instaplayer.3105",
+            "Mordecai.3105",
+            "Freestyle.3105",
+            "Insano.3105"
         ]
         // Read only the resources shipped in the app, never the writable library.
         var byID: [UUID: PatchLibraryItem] = [:]
@@ -108,6 +117,21 @@ enum PatchProjectLibrary {
                 log("patch: could not load Partidas package \(name)")
             }
         }
+        // Texture 5 uses the same bundled-package and receipt path as Partidas.
+        var textureFiveItems: [PatchLibraryItem] = []
+        if let url = Bundle.main.url(forResource: "Ali\\u{301}en x.3105", withExtension: nil, subdirectory: "BundledPatches") {
+            do {
+                let data = try readPackage(at: url)
+                let summary = try PatchPackageCodec.inspect(data)
+                let decoded = try PatchPackageCodec.decode(data, password: nil)
+                var project = decoded.project
+                // Stable runtime receipt identity; the original package is never rewritten.
+                project.id = UUID(uuidString: "A40D0B00-0000-4000-8000-000000000006")!
+                textureFiveItems.append(PatchLibraryItem(summary: summary, project: project, contentKey: decoded.contentKey, packageURL: url))
+            } catch {
+                log("patch: could not load Texture 5 package")
+            }
+        }
         return byID.values.sorted { lhs, rhs in
             let leftName = lhs.packageURL.lastPathComponent
             let rightName = rhs.packageURL.lastPathComponent
@@ -117,7 +141,7 @@ enum PatchProjectLibrary {
             if leftOrder != nil { return true }
             if rightOrder != nil { return false }
             return (lhs.project?.updatedAt ?? .distantPast) > (rhs.project?.updatedAt ?? .distantPast)
-        } + partidaItems
+        } + partidaItems + textureFiveItems
     }
 
 
