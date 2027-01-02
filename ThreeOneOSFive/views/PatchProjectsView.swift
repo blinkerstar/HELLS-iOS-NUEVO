@@ -12,6 +12,8 @@ struct PatchProjectsView: View {
     var footer: AnyView = AnyView(EmptyView())
     var salasOnly = false
     var partidasOnly = false
+    var header: AnyView? = nil
+    var clearBackground = false
     @Environment(\.appLanguage) private var language
     @EnvironmentObject private var draftCoordinator: PatchDraftCoordinator
     @StateObject private var store = PatchProjectStore()
@@ -85,10 +87,18 @@ struct PatchProjectsView: View {
         }
     }
 
-    init(footer: AnyView = AnyView(EmptyView()), salasOnly: Bool = false, partidasOnly: Bool = false) {
+    init(
+        footer: AnyView = AnyView(EmptyView()),
+        salasOnly: Bool = false,
+        partidasOnly: Bool = false,
+        header: AnyView? = nil,
+        clearBackground: Bool = false
+    ) {
         self.footer = footer
         self.salasOnly = salasOnly
         self.partidasOnly = partidasOnly
+        self.header = header
+        self.clearBackground = clearBackground
 #if targetEnvironment(simulator)
         _showCreate = State(
             initialValue: ProcessInfo.processInfo.arguments.contains("--simulate-patch-editor")
@@ -101,10 +111,15 @@ struct PatchProjectsView: View {
             if salasOnly || partidasOnly {
                 sectionContent
             } else {
-                ScrollView { sectionContent }
+                ScrollView(.vertical) {
+                    sectionContent
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxWidth: .infinity)
             }
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(clearBackground ? Color.clear : Color(uiColor: .systemGroupedBackground))
         .fullScreenCover(item: $patchResult) { result in
             ZStack {
                 Color.black.opacity(0.55).ignoresSafeArea()
@@ -181,6 +196,11 @@ struct PatchProjectsView: View {
     }
 
     private var sectionContent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let header {
+                header
+            }
+
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Text(partidasOnly ? "GAMES" : (salasOnly ? "ROOM FUNCTIONS" : "FUNCTIONS"))
@@ -233,7 +253,10 @@ struct PatchProjectsView: View {
                 }
                 footer
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.bottom, 24)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // These three entries intentionally remain presentation-only until patches are assigned.
@@ -309,12 +332,17 @@ struct PatchProjectsView: View {
                 Text(partidasOnly ? "Patch" : wadePatchDetail(item))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
             Spacer(minLength: 8)
             WadeSwitch(isOn: Binding(
                 get: { DevicePatchService.latestReceipt(projectID: item.id) != nil },
                 set: { setPatchActive($0, for: item) }
             ), accent: wadeAccent, label: item.displayName)
+            .fixedSize()
             .disabled(item.isLocked || workingPatchIDs.contains(item.id) || store.isBusy)
             .accessibilityLabel(item.displayName)
             if workingPatchIDs.contains(item.id) {
@@ -325,7 +353,7 @@ struct PatchProjectsView: View {
             }
         }
         .padding(.horizontal, 18)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .frame(minHeight: 82)
         .background { PrivateChamferedCard(cut: 24).fill(.ultraThinMaterial) }
         .background { PrivateChamferedCard(cut: 24).fill(LinearGradient(colors: [wadeAccent.opacity(0.22), Color.white.opacity(0.055), wadeAccent.opacity(0.11)], startPoint: .topLeading, endPoint: .bottomTrailing)) }

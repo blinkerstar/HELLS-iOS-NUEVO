@@ -38,7 +38,6 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if selectedCategory == 0 { brandHeader }
             Group {
                 switch selectedCategory {
                 case 0: functionsView
@@ -50,6 +49,8 @@ struct ContentView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             bottomNavigation
         }
+        // Keep the complete app shell constrained to the device's proposed width.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             ZStack {
                 Color(red: 0.012, green: 0.016, blue: 0.035)
@@ -94,7 +95,7 @@ struct ContentView: View {
     }
 
     private var functionsView: some View {
-        PatchProjectsView()
+        PatchProjectsView(header: AnyView(brandHeader), clearBackground: true)
         .overlay(alignment: .top) {
             if let hologramToast {
                 Text(hologramToast)
