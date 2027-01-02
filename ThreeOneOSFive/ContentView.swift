@@ -37,7 +37,7 @@ struct ContentView: View {
     @State private var hologramToast: String?
 
     var body: some View {
-        VStack(spacing: 0) {
+        ZStack(alignment: .bottom) {
             Group {
                 switch selectedCategory {
                 case 0: functionsView
@@ -46,8 +46,21 @@ struct ContentView: View {
                 default: configuracionView
                 }
             }
+            // Reserve only transparent layout space for the floating navigation.
+            // This keeps the final cards reachable without creating a backing panel.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear
+                    .frame(height: categoriesVisible ? 78 : 25)
+                    .allowsHitTesting(false)
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            // Overlay navigation directly on the app canvas. It is not a row in
+            // a parent stack and has no rectangular/background surface of its own.
             bottomNavigation
+                .frame(maxWidth: .infinity)
+                .background(.clear)
+                .zIndex(10)
         }
         // Keep the complete app shell constrained to the device's proposed width.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
