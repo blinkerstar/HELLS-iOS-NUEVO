@@ -111,15 +111,20 @@ struct PatchProjectsView: View {
             if salasOnly || partidasOnly {
                 sectionContent
             } else {
-                ScrollView(.vertical) {
-                    sectionContent
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                // A vertical ScrollView does not, by itself, guarantee that its
+                // child adopts the viewport width. Pin the content to the measured
+                // viewport width so intrinsic UIKit content cannot widen the page.
+                GeometryReader { geometry in
+                    ScrollView(.vertical) {
+                        sectionContent
+                            .frame(width: geometry.size.width, alignment: .leading)
+                    }
+                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
+                    .scrollIndicators(.hidden)
                 }
-                .frame(maxWidth: .infinity)
-                .scrollIndicators(.hidden)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(clearBackground ? Color.clear : Color(uiColor: .systemGroupedBackground))
         .fullScreenCover(item: $patchResult) { result in
             ZStack {
@@ -250,7 +255,7 @@ struct PatchProjectsView: View {
                             itemRow(item)
                         }
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, 18)
                 }
                 footer
             }

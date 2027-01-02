@@ -51,8 +51,8 @@ struct ContentView: View {
         }
         // Keep the complete app shell constrained to the device's proposed width.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // Keep one consistent app backdrop behind every category and safe area.
-        // Accent colors belong to controls, not to a second tinted surface behind the UI.
+        // Keep the original near-black app canvas continuous through the safe areas.
+        // Accent colors remain on controls; they must not create a second panel behind navigation.
         .background {
             Color(red: 0.012, green: 0.016, blue: 0.035)
                 .ignoresSafeArea()
@@ -189,15 +189,21 @@ struct ContentView: View {
     }
 
     private var brandHeader: some View {
-        AnimatedGIFBanner(name: selectedBannerGIFName)
-            .frame(maxWidth: .infinity)
-            .aspectRatio(2.13, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
-            .padding(.horizontal, 20)
-            .padding(.top, 5)
-            .padding(.bottom, 5)
-            .accessibilityLabel("PRIVATE")
+        // Measure the available width first, then inset the GIF inside that width.
+        // The inset must not be added after the aspect-ratio calculation, or the
+        // resulting header can become wider than its ScrollView viewport.
+        GeometryReader { geometry in
+            let bannerWidth = max(0, geometry.size.width - 36)
+            AnimatedGIFBanner(name: selectedBannerGIFName)
+                .frame(width: bannerWidth, height: geometry.size.height)
+                .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .aspectRatio(2.13, contentMode: .fit)
+        .padding(.top, 5)
+        .padding(.bottom, 5)
+        .accessibilityLabel("PRIVATE")
     }
 
     private var bottomNavigation: some View {
@@ -210,7 +216,7 @@ struct ContentView: View {
                     categoryButton(title: "Info", symbol: "info.circle.fill", index: 3)
                 }
                 .padding(5)
-                // A single translucent capsule surface; no second material panel behind it.
+                .background { Capsule().fill(.ultraThinMaterial) }
                 .background { Capsule().fill(LinearGradient(colors: [accent.opacity(0.22), Color.white.opacity(0.045), accent.opacity(0.13)], startPoint: .topLeading, endPoint: .bottomTrailing)) }
                 .overlay(Capsule().stroke(LinearGradient(colors: [Color.white.opacity(0.42), accent.opacity(0.30), Color.white.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
                 .shadow(color: accent.opacity(0.16), radius: 18, y: 7)
@@ -266,7 +272,6 @@ struct ContentView: View {
                                 endPoint: .bottomTrailing
                             )
                         )
-                        .background(.ultraThinMaterial, in: Capsule())
                         .overlay(Capsule().stroke(Color.white.opacity(0.48), lineWidth: 1))
                         .shadow(color: accent.opacity(0.52), radius: 13, y: 3)
                         .matchedGeometryEffect(id: "private.category.bubble", in: categoryBubbleAnimation)
