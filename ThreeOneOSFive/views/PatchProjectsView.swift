@@ -116,6 +116,7 @@ struct PatchProjectsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(maxWidth: .infinity)
+                .scrollIndicators(.hidden)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -249,7 +250,7 @@ struct PatchProjectsView: View {
                             itemRow(item)
                         }
                     }
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, 20)
                 }
                 footer
             }

@@ -51,18 +51,11 @@ struct ContentView: View {
         }
         // Keep the complete app shell constrained to the device's proposed width.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Keep one consistent app backdrop behind every category and safe area.
+        // Accent colors belong to controls, not to a second tinted surface behind the UI.
         .background {
-            ZStack {
-                Color(red: 0.012, green: 0.016, blue: 0.035)
-                LinearGradient(colors: [accent.opacity(0.18), .clear, accent.opacity(0.075)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-            }.ignoresSafeArea()
-        }
-        .overlay {
-            accent.opacity(isDarkAppearance ? 0.035 : 0.022)
-                .blendMode(.softLight)
+            Color(red: 0.012, green: 0.016, blue: 0.035)
                 .ignoresSafeArea()
-                .allowsHitTesting(false)
         }
         .preferredColorScheme(isDarkAppearance ? .dark : .light)
         .tint(accent)
@@ -201,7 +194,7 @@ struct ContentView: View {
             .aspectRatio(2.13, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 20)
             .padding(.top, 5)
             .padding(.bottom, 5)
             .accessibilityLabel("PRIVATE")
@@ -217,7 +210,7 @@ struct ContentView: View {
                     categoryButton(title: "Info", symbol: "info.circle.fill", index: 3)
                 }
                 .padding(5)
-                .background { Capsule().fill(.ultraThinMaterial) }
+                // A single translucent capsule surface; no second material panel behind it.
                 .background { Capsule().fill(LinearGradient(colors: [accent.opacity(0.22), Color.white.opacity(0.045), accent.opacity(0.13)], startPoint: .topLeading, endPoint: .bottomTrailing)) }
                 .overlay(Capsule().stroke(LinearGradient(colors: [Color.white.opacity(0.42), accent.opacity(0.30), Color.white.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
                 .shadow(color: accent.opacity(0.16), radius: 18, y: 7)
@@ -225,24 +218,25 @@ struct ContentView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
-            Button {
-                withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
-                    categoriesVisible.toggle()
-                }
-                scheduleCategoryAutoHide()
-            } label: {
-                VStack(spacing: -5) {
-                    Image(systemName: "chevron.up")
-                    Image(systemName: "chevron.up")
-                }
-                .font(.system(size: 11, weight: .bold))
-                .rotationEffect(.degrees(categoriesVisible ? 180 : 0))
+            if !categoriesVisible {
+                Button {
+                    withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+                        categoriesVisible = true
+                    }
+                    scheduleCategoryAutoHide()
+                } label: {
+                    VStack(spacing: -5) {
+                        Image(systemName: "chevron.up")
+                        Image(systemName: "chevron.up")
+                    }
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(.white.opacity(0.82))
                     .frame(width: 34, height: 17)
                     .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Show categories")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(categoriesVisible ? "Hide categories" : "Show categories")
         }
         .padding(.horizontal, 22)
         .padding(.top, 5)
